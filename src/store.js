@@ -1,0 +1,55 @@
+import { createClient } from '@supabase/supabase-js'
+import { cleanCard } from './model.js'
+
+const url = import.meta.env.VITE_SUPABASE_URL, key = import.meta.env.VITE_SUPABASE_KEY
+export const DEMO = !url || !key
+export const sb = DEMO ? null : createClient(url, key)
+
+const ls = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* sin espacio o bloqueado */ } },
+  del(k) { try { localStorage.removeItem(k) } catch { /* bloqueado */ } },
+}
+const LAST = 'fundario:ultima-sesion'
+const cacheKey = (uid) => `fundario:cartas:${uid}`
+export const lastUser = () => ls.get(LAST)
+export const cached = (uid) => ls.get(cacheKey(uid)) || {}
+export const keep = (user, cards) => { ls.set(LAST, { id: user.id, email: user.email }); ls.set(cacheKey(user.id), cards) }
+export const forget = (uid) => { ls.del(LAST); ls.del(cacheKey(uid)) }
+
+export async function loadCards(uid) {
+  if (DEMO) return cached(uid)
+  const out = {}
+  // Supabase devuelve como mucho 1000 filas por petición: se piden por páginas.
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from('cards').select('*').order('item_id').range(from, from + 999)
+    if (error) throw error
+    for (const r of data) out[r.item_id] = cleanCard(r)
+    if (data.length < 1000) return out
+  }
+}
+
+// Los guardados van en cola para que dos cambios seguidos no lleguen desordenados.
+let queue = Promise.resolve()
+export function saveCards(uid, cards) {
+  if (DEMO) return Promise.resolve()
+  const job = queue.then(async () => {
+    for (let i = 0; i < cards.length; i += 500) {
+      const { error } = await sb.from('cards').upsert(cards.slice(i, i + 500).map((c) => ({ ...c, user_id: uid })), { onConflict: 'user_id,item_id' })
+      if (error) throw error
+    }
+  })
+  queue = job.catch(() => {})
+  return job
+}
+
+const ERRORS = [
+  [/invalid login credentials/i, 'El correo o la contraseña no son correctos.'],
+  [/email not confirmed/i, 'Falta confirmar tu correo. Abre el enlace que te enviamos.'],
+  [/rate limit|too many|security purposes/i, 'Demasiados intentos seguidos. Espera un poco y vuelve a probar.'],
+  [/password.*(least|short|weak|characters)|weak_password/i, 'Elige una contraseña más larga: 8 caracteres o más.'],
+  [/same.*password|different from the old/i, 'La contraseña nueva tiene que ser distinta de la anterior.'],
+  [/not authorized|sending.*email/i, 'No hemos podido enviar el correo. Inténtalo más tarde.'],
+  [/fetch|network/i, 'No hay conexión. Comprueba internet y vuelve a probar.'],
+]
+export const explain = (e) => ERRORS.find(([r]) => r.test(e?.message || ''))?.[1] || 'Algo ha fallado. Vuelve a intentarlo.'
