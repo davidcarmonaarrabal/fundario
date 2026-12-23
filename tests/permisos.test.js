@@ -44,6 +44,8 @@ test('permisos de la base de datos', async (t) => {
     await assert.rejects(as(A, `insert into public.cards(item_id) values ('inventado')`), /foreign key/)
     await assert.rejects(as(A, `update public.cards set notes=repeat('x',1001)`), /check constraint/)
     await assert.rejects(as(A, `insert into public.items values ('x',1)`), /permission denied/)
+    await assert.rejects(as(A, `update public.cards set tcg_id='x', tcg_image='https://malicioso.example/x'`), /check constraint/)
+    assert.equal((await as(A, `update public.cards set tcg_id='sv03.5-005', tcg_image='https://assets.tcgdex.net/es/sv/sv03.5/005'`)).affectedRows, 1)
   })
   await t.test('borrar cuenta borra solo la propia', async () => {
     await as(B, `insert into public.cards(item_id) values ('0001-bulbasaur')`)

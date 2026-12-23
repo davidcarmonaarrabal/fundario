@@ -1,5 +1,6 @@
 import rows from './catalog.json' with { type: 'json' }
 import withImage from './images.json' with { type: 'json' }
+import { cardImage, validImage } from './tcgdex.js'
 
 // Qué opción hace falta para que cuente cada tipo de forma.
 const NEEDS = { Mega: 'mega', Gigamax: 'gmax', Alternativa: 'alt', Alola: 'regional', Galar: 'regional', Hisui: 'regional', Paldea: 'regional' }
@@ -13,6 +14,8 @@ export const GENS = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 // Ilustración de la carta, si la hay (la generan scripts/imagenes.mjs).
 const IMAGES = new Set(withImage)
 export const imageOf = (item) => (item && IMAGES.has(item.id) ? `/img/${item.id}.webp` : null)
+// La imagen de la carta real si está enlazada con TCGdex; si no, la ilustración.
+export const artOf = (item, card) => cardImage(card?.tcg_image) || imageOf(item)
 export const FORMS = [...new Set(ITEMS.map((i) => i.form))]
 
 export const FALTA = 'falta', MEJORABLE = 'mejorable', DEFINITIVA = 'definitiva'
@@ -33,16 +36,19 @@ export const norm = (s) => String(s ?? '').replace('♀', ' hembra').replace('�
 
 export const emptyCard = (item_id) => ({
   item_id, obtained: false, final: false, change_sleeve: false,
-  ...Object.fromEntries(Object.keys(TEXT).map((k) => [k, null])),
+  ...Object.fromEntries(Object.keys(TEXT).map((k) => [k, null])), tcg_id: null, tcg_image: null,
 })
 
 export function cleanCard(c) {
   const out = { ...emptyCard(c.item_id), final: !!c.final, obtained: !!(c.obtained || c.final), change_sleeve: !!c.change_sleeve }
   for (const [k, max] of Object.entries(TEXT)) out[k] = String(c[k] ?? '').trim().slice(0, max) || null
+  // Carta enlazada con TCGdex: las dos cosas van juntas o ninguna.
+  const id = String(c.tcg_id ?? '').trim().slice(0, 60)
+  if (id && validImage(c.tcg_image) && c.tcg_image.length <= 200) Object.assign(out, { tcg_id: id, tcg_image: c.tcg_image })
   return out
 }
 
-export const hasData = (c) => !!c && (c.obtained || c.change_sleeve || Object.keys(TEXT).some((k) => c[k]))
+export const hasData = (c) => !!c && (c.obtained || c.change_sleeve || !!c.tcg_id || Object.keys(TEXT).some((k) => c[k]))
 
 // Especies sin forma base (Burmy, Oricorio, Meowstic…): todas sus formas son alternativas.
 const NO_BASE = new Set(ITEMS.filter((i) => i.form === 'Alternativa').map((i) => i.num))

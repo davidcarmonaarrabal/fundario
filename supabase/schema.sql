@@ -26,6 +26,11 @@ create table if not exists public.cards (
   check (obtained or not final)
 );
 
+-- Carta real enlazada con TCGdex (añadido después: se puede ejecutar sobre una base ya creada).
+alter table public.cards add column if not exists tcg_id text check (char_length(tcg_id) <= 60);
+alter table public.cards add column if not exists tcg_image text
+  check (char_length(tcg_image) <= 200 and tcg_image ~ '^https://assets\.tcgdex\.net/[A-Za-z0-9._/-]+$');
+
 create or replace function public.touch_updated_at() returns trigger
 language plpgsql set search_path = '' as $$
 begin

@@ -21,6 +21,9 @@ const ES = {
   'view.todas': 'Todas', 'view.falta': 'Me faltan', 'view.mejorable': 'Mejorables', 'view.definitiva': 'Definitivas', 'view.funda': 'Cambiar funda',
   'album.cards': '{n} cartas', 'album.card': '1 carta', 'album.noQuery': 'No hay nada con «{q}» y estos filtros.', 'album.none': 'No hay cartas con estos filtros.',
   'album.clear': 'Quitar filtros', 'album.open': 'Abrir la ficha de {name}', 'album.cycle': '{name}: {state}. Cambiar estado', 'album.anyForm': 'Cualquier forma',
+  'album.by': 'Ver por', 'album.allValues': 'Todas las conseguidas', 'album.without': 'Sin {field}',
+  'album.noOwned': 'Aquí aparecerán las cartas que tengas, agrupadas por este dato.',
+  'by.gen': 'Generación', 'by.artist': 'Ilustrador', 'by.year': 'Año', 'by.era': 'Era', 'by.set_name': 'Set', 'by.category': 'Categoría', 'by.language': 'Idioma',
   'flag.sleeve': 'Cambiar funda',
 
   'hunt.title': 'Pendientes', 'hunt.lead': 'Lo que te queda por conseguir o mejorar. Toca el estado para cambiarlo.',
@@ -30,6 +33,13 @@ const ES = {
   'card.form': 'Forma de la carta', 'card.gen': 'Generación {g}', 'card.notes': 'Notas', 'card.sleeve': 'Hay que cambiarle la funda',
   'f.set_name': 'Set', 'f.number': 'Numeración', 'f.era': 'Era', 'f.category': 'Categoría', 'f.language': 'Idioma', 'f.year': 'Año',
   'f.artist': 'Ilustrador', 'f.annotation': 'Anotación', 'cancel': 'Cancelar', 'save': 'Guardar',
+  'tcg.lead': 'Busca tu carta para ver su imagen y rellenar sus datos.', 'tcg.linked': 'Carta enlazada: {id}. Toca la imagen para verla en grande.',
+  'tcg.find': 'Buscar la carta', 'tcg.change': 'Cambiar de carta', 'tcg.unlink': 'Quitar el enlace', 'tcg.query': 'Nombre de la carta', 'tcg.search': 'Buscar',
+  'tcg.results': '{n} cartas. Toca la tuya.', 'tcg.empty': 'No hay cartas con ese nombre en este idioma. Prueba con otro idioma o en japonés con su nombre japonés.',
+  'tcg.error': 'No se ha podido conectar con TCGdex. Comprueba la conexión y vuelve a probar.', 'tcg.picking': 'Cargando los datos de la carta…',
+  'tcg.pick': 'Elegir {name} ({id})', 'tcg.big': 'Ver la carta en grande', 'tcg.credit': 'Cartas e imágenes de TCGdex.net',
+  'lang.es': 'Español', 'lang.en': 'Inglés', 'lang.ja': 'Japonés', 'lang.it': 'Italiano', 'lang.fr': 'Francés', 'lang.de': 'Alemán',
+  'lang.pt-br': 'Portugués', 'lang.ko': 'Coreano', 'lang.zh-tw': 'Chino',
 
   'stats.title': 'Estadísticas', 'stats.empty': 'Tu álbum está por estrenar', 'stats.full': 'Álbum completo', 'stats.left': 'Te faltan {n} de {t}',
   'stats.big': '{d} definitivas, {m} mejorables, {f} faltan', 'stats.total': 'Total', 'stats.got': 'Conseguidas', 'stats.sleeves': 'Fundas por cambiar',
@@ -68,6 +78,7 @@ const ES = {
   'err.same': 'La contraseña nueva tiene que ser distinta de la anterior.', 'err.mail': 'No hemos podido enviar el correo. Inténtalo más tarde.',
   'err.provider': 'El acceso con Google todavía no está activado.', 'err.net': 'No hay conexión. Comprueba internet y vuelve a probar.',
   'err.other': 'Algo ha fallado. Vuelve a intentarlo.',
+  'err.tcgSchema': 'Lo demás se ha guardado, pero el enlace con la carta no: falta volver a ejecutar supabase/schema.sql.',
   'excel.noSheet': 'No encuentro una hoja con las columnas «Nº» y «Nombre». Usa la hoja Colección del Excel.',
   'excel.bad': 'No se ha podido abrir. Comprueba que es un archivo .xlsx.', 'excel.file': 'Mi coleccion.xlsx', 'excel.sheet': 'Colección',
 
@@ -96,6 +107,9 @@ const EN = {
   'view.todas': 'All', 'view.falta': 'Missing', 'view.mejorable': 'Upgradable', 'view.definitiva': 'Final', 'view.funda': 'Change sleeve',
   'album.cards': '{n} cards', 'album.card': '1 card', 'album.noQuery': 'Nothing matches “{q}” with these filters.', 'album.none': 'No cards match these filters.',
   'album.clear': 'Clear filters', 'album.open': 'Open the card for {name}', 'album.cycle': '{name}: {state}. Change status', 'album.anyForm': 'Any form',
+  'album.by': 'View by', 'album.allValues': 'All collected', 'album.without': 'No {field}',
+  'album.noOwned': 'The cards you own will show up here, grouped by this detail.',
+  'by.gen': 'Generation', 'by.artist': 'Illustrator', 'by.year': 'Year', 'by.era': 'Era', 'by.set_name': 'Set', 'by.category': 'Category', 'by.language': 'Language',
   'flag.sleeve': 'Change sleeve',
 
   'hunt.title': 'To find', 'hunt.lead': 'What you still need to get or upgrade. Tap the status to change it.',
@@ -105,6 +119,13 @@ const EN = {
   'card.form': 'Form of the card', 'card.gen': 'Generation {g}', 'card.notes': 'Notes', 'card.sleeve': 'Its sleeve needs changing',
   'f.set_name': 'Set', 'f.number': 'Number', 'f.era': 'Era', 'f.category': 'Category', 'f.language': 'Language', 'f.year': 'Year',
   'f.artist': 'Illustrator', 'f.annotation': 'Annotation', 'cancel': 'Cancel', 'save': 'Save',
+  'tcg.lead': 'Find your card to see its picture and fill in its details.', 'tcg.linked': 'Linked card: {id}. Tap the picture to see it large.',
+  'tcg.find': 'Find the card', 'tcg.change': 'Change card', 'tcg.unlink': 'Remove link', 'tcg.query': 'Card name', 'tcg.search': 'Search',
+  'tcg.results': '{n} cards. Tap yours.', 'tcg.empty': 'No cards with that name in this language. Try another language, or Japanese with its Japanese name.',
+  'tcg.error': 'Could not connect to TCGdex. Check your connection and try again.', 'tcg.picking': 'Loading the card details…',
+  'tcg.pick': 'Choose {name} ({id})', 'tcg.big': 'See the card large', 'tcg.credit': 'Cards and images from TCGdex.net',
+  'lang.es': 'Spanish', 'lang.en': 'English', 'lang.ja': 'Japanese', 'lang.it': 'Italian', 'lang.fr': 'French', 'lang.de': 'German',
+  'lang.pt-br': 'Portuguese', 'lang.ko': 'Korean', 'lang.zh-tw': 'Chinese',
 
   'stats.title': 'Stats', 'stats.empty': 'Your album is brand new', 'stats.full': 'Album complete', 'stats.left': '{n} of {t} to go',
   'stats.big': '{d} final, {m} upgradable, {f} missing', 'stats.total': 'Total', 'stats.got': 'Collected', 'stats.sleeves': 'Sleeves to change',
@@ -143,6 +164,7 @@ const EN = {
   'err.same': 'The new password must be different from the old one.', 'err.mail': 'We could not send the email. Try again later.',
   'err.provider': 'Google sign-in is not turned on yet.', 'err.net': 'No connection. Check your internet and try again.',
   'err.other': 'Something went wrong. Please try again.',
+  'err.tcgSchema': 'The rest was saved, but not the card link: supabase/schema.sql needs to be run again.',
   'excel.noSheet': 'There is no sheet with the “Nº” and “Name” columns. Use the Collection sheet of the file.',
   'excel.bad': 'The file could not be opened. Check that it is an .xlsx file.', 'excel.file': 'My collection.xlsx', 'excel.sheet': 'Collection',
 

@@ -8,8 +8,8 @@ import { slotsFor, tally } from '../src/model.js'
 import { setLang } from '../src/i18n.js'
 
 test('exportar e importar conserva los datos', async () => {
-  const a = parseSheets([{ data: [['Nº', 'Nombre', 'Obtenida', 'Definitiva', 'Set', 'Año', 'Cambiar funda'],
-    [1, 'Bulbasaur', 'Sí', 'Sí', 'Jungle', 1999, null], [58, 'Growlithe de Hissui', 'Sí', null, null, null, 'Sí'], [2, 'Ivysaur'], [9999, 'Nadie', 'Sí']] }])
+  const a = parseSheets([{ data: [['Nº', 'Nombre', 'Obtenida', 'Definitiva', 'Set', 'Año', 'Cambiar funda', 'Carta TCGdex', 'Imagen TCGdex'],
+    [1, 'Bulbasaur', 'Sí', 'Sí', 'Jungle', 1999, null, 'base2-1', 'https://assets.tcgdex.net/en/base/base2/1'], [58, 'Growlithe de Hissui', 'Sí', null, null, null, 'Sí'], [2, 'Ivysaur'], [9999, 'Nadie', 'Sí']] }])
   assert.equal(a.cards.length, 2)
   assert.deepEqual(a.unknown, ['Nadie'])
   const cards = Object.fromEntries(a.cards.map((c) => [c.item_id, c]))

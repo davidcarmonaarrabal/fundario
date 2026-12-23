@@ -1,5 +1,5 @@
 import { memo, useDeferredValue, useMemo, useState } from 'react'
-import { GENS, imageOf, norm, pickItem, slotCard, slotState, tally } from './model.js'
+import { GENS, artOf, norm, pickItem, slotCard, slotState, tally } from './model.js'
 import { formName, nameOf, slotName, t } from './i18n.js'
 
 const VIEWS = ['todas', 'falta', 'mejorable', 'definitiva', 'funda']
@@ -15,30 +15,64 @@ export const matches = (s, query) => {
 export const isView = (view, s, cards) => view === 'todas' ||
   (view === 'funda' ? s.items.some((i) => cards[i.id]?.change_sleeve) : slotState(s, cards) === view)
 
+// Formas de agrupar el álbum: por generación o por un dato de la ficha.
+export const GROUPINGS = ['gen', 'artist', 'year', 'era', 'set_name', 'category', 'language']
+const NONE = '\u2205'
+
+// Agrupa por un dato de la ficha. Solo entran las cartas conseguidas; las que no tienen el dato van al final.
+function byField(slots, cards, field) {
+  const map = new Map()
+  for (const s of slots) {
+    if (slotState(s, cards) === 'falta') continue
+    const v = String(slotCard(s, cards)?.[field] ?? '').trim()
+    const key = v ? v.toLocaleLowerCase() : NONE
+    if (!map.has(key)) map.set(key, { key, label: v, slots: [] })
+    map.get(key).slots.push(s)
+  }
+  const none = map.get(NONE)
+  map.delete(NONE)
+  const list = [...map.values()].sort(field === 'year'
+    ? (a, b) => b.label.localeCompare(a.label, undefined, { numeric: true })
+    : (a, b) => b.slots.length - a.slots.length || a.label.localeCompare(b.label))
+  if (none) list.push({ ...none, label: t('album.without', { field: t(`f.${field}`).toLowerCase() }) })
+  return list
+}
+
 export default function Album({ slots, cards, lang, onOpen, onCycle }) {
   const [q, setQ] = useState('')
+  const [by, setBy] = useState('gen')
   const [gen, setGen] = useState(1)
+  const [pick, setPick] = useState('')
   const [view, setView] = useState('todas')
   const [form, setForm] = useState('')
   const query = useDeferredValue(q.trim())
   const forms = useMemo(() => [...new Set(slots.map((s) => s.form))], [slots])
 
-  const groups = useMemo(() => {
-    const list = slots.filter((s) => (query ? matches(s, query) : !gen || s.gen === gen) &&
-      (!form || s.form === form) && isView(view, s, cards))
-    return GENS.map((g) => [g, list.filter((s) => s.gen === g)]).filter(([, l]) => l.length)
-  }, [slots, query, gen, view, form, cards])
-  const count = groups.reduce((a, [, l]) => a + l.length, 0)
-  const totals = useMemo(() => Object.fromEntries([0, ...GENS].map((g) => [g, tally(g ? slots.filter((s) => s.gen === g) : slots, cards)])), [slots, cards])
+  // Grupos del panel lateral: [clave, título, casillas]. La clave vacía es «todo».
+  const side = useMemo(() => by === 'gen'
+    ? [[0, t('album.all'), slots], ...GENS.map((g) => [g, t('album.gen', { g }), slots.filter((s) => s.gen === g)])]
+    : [['', t('album.allValues'), null], ...byField(slots, cards, by).map((g) => [g.key, g.label, g.slots])],
+  [by, slots, cards, lang])
+  const selected = by === 'gen' ? gen : (side.some(([k]) => k === pick) ? pick : '')
 
+  const groups = useMemo(() => {
+    const keep = (s) => matches(s, query) && (!form || s.form === form) && isView(view, s, cards)
+    const shown = side.slice(1).filter(([k]) => query || !selected || k === selected)
+    return shown.map(([k, label, list]) => [k, label, list.filter(keep)]).filter(([, , l]) => l.length)
+  }, [side, selected, query, view, form, cards])
+  const count = groups.reduce((a, [, , l]) => a + l.length, 0)
+  const owned = by === 'gen' ? null : side.slice(1).reduce((a, [, , l]) => a + l.length, 0)
+
+  const choose = (k) => { if (by === 'gen') setGen(k); else setPick(k); setQ('') }
   return (
     <div className="album">
-      <aside aria-label={t('album.gens')}>
-        {[0, ...GENS].map((g) => {
-          const tt = totals[g], have = tt.mejorable + tt.definitiva
+      <aside aria-label={t(`by.${by}`)}>
+        {side.map(([k, label, list]) => {
+          const tt = tally(list || side.slice(1).flatMap(([, , l]) => l), cards), have = tt.mejorable + tt.definitiva
           return (
-            <button key={g} className="gen" aria-pressed={!query && gen === g} onClick={() => { setGen(g); setQ('') }}>
-              <span>{g ? t('album.gen', { g }) : t('album.all')}</span><b>{have}<small>/{tt.total}</small></b>
+            <button key={k} className="gen" aria-pressed={!query && selected === k} onClick={() => choose(k)}>
+              <span title={label}>{label}</span>
+              {by === 'gen' ? <b>{have}<small>/{tt.total}</small></b> : <b>{tt.total}</b>}
               <Meter t={tt} />
             </button>
           )
@@ -51,17 +85,21 @@ export default function Album({ slots, cards, lang, onOpen, onCycle }) {
             <option value="">{t('album.allForms')}</option>
             {forms.map((f) => <option key={f} value={f}>{formName(f)}</option>)}
           </select>
+          <div className="chips by" role="group" aria-label={t('album.by')}>
+            <span aria-hidden="true">{t('album.by')}</span>
+            {GROUPINGS.map((g) => <button key={g} aria-pressed={by === g} onClick={() => { setBy(g); setPick(''); if (g !== 'gen' && view === 'falta') setView('todas') }}>{t(`by.${g}`)}</button>)}
+          </div>
           <div className="chips" role="group" aria-label={t('album.stateLabel')}>
-            {VIEWS.map((v) => <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{t(`view.${v}`)}</button>)}
+            {VIEWS.filter((v) => by === 'gen' || v !== 'falta').map((v) => <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{t(`view.${v}`)}</button>)}
           </div>
         </div>
-        {groups.map(([g, list]) => (
-          <section key={g} className="page">
-            <h2>{t('album.gen', { g })} <small>{list.length === 1 ? t('album.card') : t('album.cards', { n: list.length })}</small></h2>
+        {groups.map(([k, label, list]) => (
+          <section key={k} className="page">
+            <h2>{label} <small>{list.length === 1 ? t('album.card') : t('album.cards', { n: list.length })}</small></h2>
             <ul className="pockets">
               {list.map((s) => {
                 const card = slotCard(s, cards)
-                return <Pocket key={s.id} slot={s} state={slotState(s, cards)} sub={subtitle(s, card, cards)} sleeve={isView('funda', s, cards)} img={imageOf(pickItem(s, cards))}
+                return <Pocket key={s.id} slot={s} state={slotState(s, cards)} sub={subtitle(s, card, cards)} sleeve={isView('funda', s, cards)} img={artOf(pickItem(s, cards), card)} real={!!card?.tcg_image}
                   lang={lang} onOpen={onOpen} onCycle={onCycle} />
               })}
             </ul>
@@ -69,8 +107,8 @@ export default function Album({ slots, cards, lang, onOpen, onCycle }) {
         ))}
         {!count && (
           <div className="empty">
-            <p>{query ? t('album.noQuery', { q: query }) : t('album.none')}</p>
-            <button className="ghost" onClick={() => { setQ(''); setView('todas'); setForm('') }}>{t('album.clear')}</button>
+            <p>{owned === 0 ? t('album.noOwned') : query ? t('album.noQuery', { q: query }) : t('album.none')}</p>
+            {owned !== 0 && <button className="ghost" onClick={() => { setQ(''); setView('todas'); setForm('') }}>{t('album.clear')}</button>}
           </div>
         )}
       </section>
@@ -92,13 +130,13 @@ export const subtitle = (slot, card, cards) => {
   return slot.form !== 'Normal' ? formName(slot.form) : ''
 }
 
-const Pocket = memo(function Pocket({ slot, state, sub, sleeve, img, onOpen, onCycle }) {
+const Pocket = memo(function Pocket({ slot, state, sub, sleeve, img, real, onOpen, onCycle }) {
   const name = slotName(slot), label = t(`state.${state}`)
   return (
     <li className={`pocket ${state}`}>
       <button className="face" onClick={() => onOpen(slot.id)} aria-label={t('album.open', { name })}>
         <span className="num">{String(slot.num).padStart(4, '0')}</span>
-        {img && <img className="art" src={img} alt="" width="160" height="160" loading="lazy" decoding="async" />}
+        {img && <img className={real ? 'art real' : 'art'} src={img} alt="" width="160" height="160" loading="lazy" decoding="async" crossOrigin={real ? 'anonymous' : undefined} />}
         <strong>{name}</strong>
         <span className="set">{sub}</span>
       </button>

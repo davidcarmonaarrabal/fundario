@@ -18,5 +18,7 @@ const serviceWorker = () => ({
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), mode === 'preview' ? viteSingleFile() : serviceWorker()],
+  // Se cargan solo al importar o exportar: sin esto, en desarrollo Vite los descubre tarde y la primera carga falla.
+  optimizeDeps: { include: ['read-excel-file/universal-single-thread', 'write-excel-file/universal-single-thread'] },
   build: mode === 'preview' ? { outDir: 'dist-preview', copyPublicDir: false } : {},
 }))

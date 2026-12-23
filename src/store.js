@@ -36,7 +36,15 @@ export function saveCards(uid, cards) {
   if (DEMO) return Promise.resolve()
   const job = queue.then(async () => {
     for (let i = 0; i < cards.length; i += 500) {
-      const { error } = await sb.from('cards').upsert(cards.slice(i, i + 500).map((c) => ({ ...c, user_id: uid })), { onConflict: 'user_id,item_id' })
+      const rows = cards.slice(i, i + 500).map((c) => ({ ...c, user_id: uid }))
+      let { error } = await sb.from('cards').upsert(rows, { onConflict: 'user_id,item_id' })
+      // Si la base de datos aún no tiene las columnas de TCGdex (falta volver a ejecutar schema.sql),
+      // se guarda lo demás y se avisa al enlazar una carta.
+      if (error && /tcg_(id|image)/.test(error.message || '')) {
+        const linked = rows.some((r) => r.tcg_id)
+        ;({ error } = await sb.from('cards').upsert(rows.map(({ tcg_id, tcg_image, ...r }) => r), { onConflict: 'user_id,item_id' }))
+        if (!error && linked) error = new Error('tcg schema')
+      }
       if (error) throw error
     }
   })
@@ -52,6 +60,7 @@ const ERRORS = [
   [/same.*password|different from the old/i, 'err.same'],
   [/provider is not enabled|unsupported provider/i, 'err.provider'],
   [/not authorized|sending.*email/i, 'err.mail'],
+  [/tcg schema/, 'err.tcgSchema'],
   [/fetch|network/i, 'err.net'],
 ]
 export const explain = (e) => t(ERRORS.find(([r]) => r.test(e?.message || ''))?.[1] || 'err.other')

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ITEMS, slotsFor, tally } from '../src/model.js'
+import { readFileSync } from 'node:fs'
+import { ITEMS, artOf, cleanCard, slotsFor, tally } from '../src/model.js'
 
 const ids = (slots) => slots.flatMap((s) => s.items.map((i) => i.id))
 const slotOf = (slots, num) => slots.filter((s) => s.num === num)
@@ -44,4 +45,30 @@ test('con formas alternativas se piden todas', () => {
   const s = slotsFor({ alt: true })
   assert.equal(slotOf(s, 412).length, 3)
   assert.equal(slotOf(s, 351).length, 4)
+})
+
+const CHARMELEON = ITEMS.find((i) => i.id === '0005-charmeleon')
+test('enlace con TCGdex', () => {
+  const ok = cleanCard({ item_id: '0005-charmeleon', tcg_id: 'sv03.5-005', tcg_image: 'https://assets.tcgdex.net/es/sv/sv03.5/005' })
+  assert.equal(ok.tcg_id, 'sv03.5-005')
+  assert.equal(artOf(CHARMELEON, ok), 'https://assets.tcgdex.net/es/sv/sv03.5/005/low.webp')
+  // Una imagen de otro sitio no se acepta, y sin imagen tampoco se guarda el enlace.
+  const bad = cleanCard({ item_id: '0005-charmeleon', tcg_id: 'x', tcg_image: 'https://malicioso.example/x' })
+  assert.equal(bad.tcg_id, null)
+  assert.equal(bad.tcg_image, null)
+  assert.equal(artOf(CHARMELEON, bad), '/img/0005-charmeleon.webp')
+})
+
+test('idioma de búsqueda en TCGdex', async () => {
+  const { searchLang } = await import('../src/tcgdex.js')
+  const namesJa = JSON.parse(readFileSync(new URL('../src/names-ja.json', import.meta.url)))
+  // Asiáticas → japonés; españolas → español; el resto de occidentales → inglés; sin idioma → el de la app.
+  for (const l of ['Japonés', 'Coreano', 'Chino', 'japanese', 'Korean']) assert.equal(searchLang(l, 'es'), 'ja', l)
+  for (const l of ['Español', 'español ', 'Spanish']) assert.equal(searchLang(l, 'en'), 'es', l)
+  for (const l of ['Inglés', 'Francés', 'Italiano', 'Alemán', 'Portugués', 'Holandés']) assert.equal(searchLang(l, 'es'), 'en', l)
+  assert.equal(searchLang('', 'en'), 'en')
+  assert.equal(searchLang(null, 'es'), 'es')
+  // Hay nombre japonés para cada especie del catálogo.
+  assert.equal(namesJa.length, Math.max(...ITEMS.map((i) => i.num)))
+  assert.equal(namesJa[5 - 1], 'リザード')
 })

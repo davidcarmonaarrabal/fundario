@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useState } from 'react'
-import { GENS, imageOf, pickItem, slotCard, slotState } from './model.js'
+import { GENS, artOf, pickItem, slotCard, slotState } from './model.js'
 import { formName, slotName, t } from './i18n.js'
 import { matches, subtitle } from './Album.jsx'
 
@@ -44,11 +44,11 @@ export default function Hunt({ slots, cards, onOpen, onCycle }) {
           {list.map((s) => {
             const st = slotState(s, cards), card = slotCard(s, cards), name = slotName(s)
             const now = [card?.set_name, card?.language].filter(Boolean).join(' · ')
-            const sub = subtitle(s, card, cards), img = imageOf(pickItem(s, cards))
+            const sub = subtitle(s, card, cards), img = artOf(pickItem(s, cards), card)
             return (
               <li key={s.id} className={st}>
                 <button className="row" onClick={() => onOpen(s.id)} aria-label={t('album.open', { name })}>
-                  <span className="thumb">{img && <img src={img} alt="" width="48" height="48" loading="lazy" decoding="async" />}</span>
+                  <span className="thumb">{img && <img src={img} alt="" width="48" height="48" loading="lazy" decoding="async" crossOrigin={card?.tcg_image ? 'anonymous' : undefined} />}</span>
                   <span className="num">{String(s.num).padStart(4, '0')}</span>
                   <span className="who"><strong>{name}</strong>
                     <small>{[sub !== card?.set_name && sub, now && t('hunt.current', { what: now })].filter(Boolean).join(' · ')}</small>

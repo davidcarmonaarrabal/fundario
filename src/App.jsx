@@ -10,6 +10,13 @@ import Settings from './Settings.jsx'
 import Card from './Card.jsx'
 import Legal from './Legal.jsx'
 
+// Iconos de la barra de abajo en el móvil.
+const ICONS = {
+  '/': <><rect x="4" y="3" width="7" height="8" rx="1.5" /><rect x="13" y="3" width="7" height="8" rx="1.5" /><rect x="4" y="13" width="7" height="8" rx="1.5" /><rect x="13" y="13" width="7" height="8" rx="1.5" /></>,
+  '/pendientes': <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3.5" /></>,
+  '/estadisticas': <path d="M5 20V11M12 20V4M19 20v-6" />,
+  '/ajustes': <><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2.2" /><circle cx="8" cy="17" r="2.2" /></>,
+}
 const TABS = [['/', 'tab.album'], ['/pendientes', 'tab.hunt'], ['/estadisticas', 'tab.stats'], ['/ajustes', 'tab.settings']]
 const OLD = { '/progreso': '/estadisticas' }
 const LEGAL = ['/privacidad', '/condiciones']
@@ -140,7 +147,9 @@ function Home({ user, path, go, prefs, changePrefs, leave }) {
         <a className="logo" href="/" onClick={(e) => { e.preventDefault(); go('/') }}>Fundario</a>
         <nav aria-label={t('nav')}>
           {TABS.map(([p, k]) => (
-            <a key={p} href={p} aria-current={page === p ? 'page' : undefined} onClick={(e) => { e.preventDefault(); go(p) }}>{t(k)}</a>
+            <a key={p} href={p} aria-current={page === p ? 'page' : undefined} onClick={(e) => { e.preventDefault(); go(p) }}>
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">{ICONS[p]}</svg><span>{t(k)}</span>
+            </a>
           ))}
         </nav>
       </header>

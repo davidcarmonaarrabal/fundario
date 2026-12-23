@@ -69,6 +69,20 @@ node scripts/imagenes.mjs "<carpeta Sugimori que contiene «Pokémon By Generati
 
 Las imágenes de RESTANTES se asignan a mano en la lista `EXTRA` del script. Las cartas sin imagen muestran solo el número y el nombre.
 
+## Cartas reales (TCGdex)
+
+En la ficha, «Buscar la carta» busca en [TCGdex](https://tcgdex.dev) (gratis, sin clave). El idioma de búsqueda
+depende del de la carta: las japonesas, coreanas y chinas se buscan en japonés (con el nombre japonés de la especie,
+de `src/names-ja.json`); las españolas, en español; el resto, en inglés. Sin idioma, se usa el de la app.
+Al elegir una se guarda el enlace (`tcg_id` y `tcg_image`), se rellenan set, numeración, era, año e ilustrador
+(el idioma y la categoría solo si estaban vacíos), y el álbum muestra la imagen de la carta en lugar de la ilustración.
+
+`src/names-ja.json` se genera con `node scripts/nombres-ja.mjs pokemon_species_names.csv`, a partir del CSV de
+[PokéAPI](https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv).
+
+Si la base de datos se creó antes de esto, vuelve a ejecutar `supabase/schema.sql` para añadir las dos columnas.
+Hasta entonces la app guarda todo lo demás y avisa de que el enlace no se ha guardado.
+
 ## Instalarla en el móvil
 
 - Android (Chrome): menú > **Instalar aplicación**.
