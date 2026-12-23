@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { cleanCard } from './model.js'
+import { defaultLang, t } from './i18n.js'
 
 const url = import.meta.env.VITE_SUPABASE_URL, key = import.meta.env.VITE_SUPABASE_KEY
 export const DEMO = !url || !key
@@ -14,7 +15,7 @@ const LAST = 'fundario:ultima-sesion'
 const cacheKey = (uid) => `fundario:cartas:${uid}`
 export const lastUser = () => ls.get(LAST)
 export const cached = (uid) => ls.get(cacheKey(uid)) || {}
-export const keep = (user, cards) => { ls.set(LAST, { id: user.id, email: user.email }); ls.set(cacheKey(user.id), cards) }
+export const keep = (user, cards) => { ls.set(LAST, { id: user.id, email: user.email, prefs: user.prefs }); ls.set(cacheKey(user.id), cards) }
 export const forget = (uid) => { ls.del(LAST); ls.del(cacheKey(uid)) }
 
 export async function loadCards(uid) {
@@ -44,12 +45,28 @@ export function saveCards(uid, cards) {
 }
 
 const ERRORS = [
-  [/invalid login credentials/i, 'El correo o la contraseña no son correctos.'],
-  [/email not confirmed/i, 'Falta confirmar tu correo. Abre el enlace que te enviamos.'],
-  [/rate limit|too many|security purposes/i, 'Demasiados intentos seguidos. Espera un poco y vuelve a probar.'],
-  [/password.*(least|short|weak|characters)|weak_password/i, 'Elige una contraseña más larga: 8 caracteres o más.'],
-  [/same.*password|different from the old/i, 'La contraseña nueva tiene que ser distinta de la anterior.'],
-  [/not authorized|sending.*email/i, 'No hemos podido enviar el correo. Inténtalo más tarde.'],
-  [/fetch|network/i, 'No hay conexión. Comprueba internet y vuelve a probar.'],
+  [/invalid login credentials/i, 'err.login'],
+  [/email not confirmed/i, 'err.confirm'],
+  [/rate limit|too many|security purposes/i, 'err.rate'],
+  [/password.*(least|short|weak|characters)|weak_password/i, 'err.weak'],
+  [/same.*password|different from the old/i, 'err.same'],
+  [/provider is not enabled|unsupported provider/i, 'err.provider'],
+  [/not authorized|sending.*email/i, 'err.mail'],
+  [/fetch|network/i, 'err.net'],
 ]
-export const explain = (e) => ERRORS.find(([r]) => r.test(e?.message || ''))?.[1] || 'Algo ha fallado. Vuelve a intentarlo.'
+export const explain = (e) => t(ERRORS.find(([r]) => r.test(e?.message || ''))?.[1] || 'err.other')
+
+// Preferencias: idioma, tema y qué formas cuentan. Se guardan en el dispositivo y, con cuenta, en ella.
+const PREFS = 'fundario:preferencias'
+export const DEFAULT_PREFS = { lang: defaultLang(), theme: 'auto', alt: true, mega: true, gmax: true, regional: true }
+const pickPrefs = (p) => Object.fromEntries(Object.keys(DEFAULT_PREFS).filter((k) => p && k in p).map((k) => [k, p[k]]))
+export const localPrefs = () => ({ ...DEFAULT_PREFS, ...pickPrefs(ls.get(PREFS)) })
+export const accountPrefs = (user) => pickPrefs(user?.prefs)
+export async function savePrefs(prefs, user) {
+  ls.set(PREFS, prefs)
+  if (DEMO || !user || user.offline) return
+  const { error } = await sb.auth.updateUser({ data: { prefs } })
+  if (error) throw error
+}
+
+export const signInWithGoogle = () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin } })

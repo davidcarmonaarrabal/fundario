@@ -4,7 +4,8 @@ import fs from 'node:fs'
 import read from 'read-excel-file/universal-single-thread'
 import write from 'write-excel-file/universal-single-thread'
 import { parseSheets, toRows } from '../src/excel.js'
-import { ITEMS, tally } from '../src/model.js'
+import { slotsFor, tally } from '../src/model.js'
+import { setLang } from '../src/i18n.js'
 
 test('exportar e importar conserva los datos', async () => {
   const a = parseSheets([{ data: [['Nº', 'Nombre', 'Obtenida', 'Definitiva', 'Set', 'Año', 'Cambiar funda'],
@@ -15,9 +16,24 @@ test('exportar e importar conserva los datos', async () => {
   const blob = await write(toRows(cards), { sheet: 'Colección' }).toBlob()
   assert.deepEqual(parseSheets(await read(blob)).cards, a.cards)
 })
+
+test('importa un Excel exportado en inglés y nombres antiguos', async () => {
+  setLang('en')
+  const a = parseSheets([{ data: [['Nº', 'Name', 'Obtained', 'Final', 'Language'],
+    [555, 'Galarian Darmanitan Zen Mode', 'Yes', 'Yes', 'Inglés'], [77, 'Ponyta Galar', 'Yes'], [413, 'Wormadan Arena', 'Yes']] }])
+  assert.deepEqual(a.unknown, [])
+  assert.deepEqual(a.cards.map((c) => c.item_id), ['0555-darmanitan-de-galar-forma-daruma', '0077-ponyta-galar', '0413-wormadan-arena'])
+  const cards = Object.fromEntries(a.cards.map((c) => [c.item_id, c]))
+  const rows = toRows(cards)
+  assert.equal(rows[0][2].value, 'Name')
+  const blob = await write(rows, { sheet: 'Collection' }).toBlob()
+  const byId = (l) => [...l].sort((x, y) => x.item_id.localeCompare(y.item_id))
+  assert.deepEqual(byId(parseSheets(await read(blob)).cards), byId(a.cards))
+  setLang('es')
+})
 const real = process.env.EXCEL
 test('Excel real', { skip: !real }, async () => {
   const { cards, unknown } = parseSheets(await read(new Blob([fs.readFileSync(real)])))
   assert.deepEqual(unknown, [])
-  console.log(tally(ITEMS, Object.fromEntries(cards.map((c) => [c.item_id, c]))))
+  console.log(tally(slotsFor({}), Object.fromEntries(cards.map((c) => [c.item_id, c]))))
 })

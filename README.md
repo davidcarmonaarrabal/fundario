@@ -1,10 +1,15 @@
 # Fundario
 
-Álbum digital para llevar el control de una colección de cartas. React + Vite, Supabase y PWA.
+Gestor personal para completar la Pokédex Nacional con cartas del Pokémon TCG. React + Vite, Supabase y PWA.
+
+- Álbum por generaciones, ficha de cada carta (set, numeración, era, categoría, idioma, año, ilustrador, notas) y lista de pendientes.
+- El usuario decide qué cuenta para completar: formas alternativas, Mega (incluye Greninja-Ash y los Primigenios), Gigamax (incluye Eternamax) y formas regionales. Sin formas alternativas, en especies sin forma base (Burmy, Oricorio, Meowstic…) vale una carta de cualquier forma.
+- Estadísticas como las del Excel, importar y exportar Excel, español e inglés, tema claro y oscuro.
+- Cuentas con correo o con Google. Las preferencias se guardan en la cuenta.
 
 ## Probarla en tu ordenador
 
-Necesitas Node.js 22 o posterior.
+Necesitas Node.js 22.12 o posterior (con 22.11 o anteriores falla `npm run dev` con «Cannot find native binding»).
 
 ```
 npm install
@@ -23,6 +28,16 @@ Sin configurar nada se abre en **modo demo**: no hay cuentas y los datos se qued
    La clave `secret` o `service_role` no se usa y no debe salir de Supabase.
 4. En **Authentication**, pon 8 como longitud mínima de contraseña y deja activada la confirmación por correo.
 
+### 1b. Entrar con Google
+
+1. En console.cloud.google.com crea un proyecto y abre **APIs y servicios > Pantalla de consentimiento de OAuth**: tipo *Externo*, nombre de la app, correo de soporte y, en dominios autorizados, el de la web y `supabase.co`.
+2. En **Credenciales > Crear credenciales > ID de cliente de OAuth**, elige *Aplicación web*.
+   En **URI de redirección autorizados** pon la *Callback URL* que muestra Supabase en **Authentication > Sign In / Providers > Google** (`https://<tu-proyecto>.supabase.co/auth/v1/callback`).
+3. Copia el *ID de cliente* y el *secreto* en ese mismo apartado de Supabase y activa Google.
+4. Publica la pantalla de consentimiento (sale de "En pruebas") para que pueda entrar cualquiera.
+
+Hasta que lo actives, el botón «Continuar con Google» muestra «El acceso con Google todavía no está activado».
+
 ### 2. GitHub y Vercel (la web)
 
 1. Sube esta carpeta a un repositorio de GitHub.
@@ -39,7 +54,7 @@ Configura un proveedor propio en **Authentication > SMTP Settings**.
 
 - [ ] `VITE_LEGAL_NAME` y `VITE_LEGAL_EMAIL` rellenos, y los textos de `src/Legal.jsx` revisados.
 - [ ] SMTP propio configurado y probado con un correo ajeno al proyecto.
-- [ ] Registro, recuperación de contraseña y borrado de cuenta probados en la web publicada.
+- [ ] Registro, entrada con Google, recuperación de contraseña y borrado de cuenta probados en la web publicada.
 - [ ] CAPTCHA activado en Supabase si empiezan a llegar registros falsos (hay que añadir su control al formulario).
 - [ ] Copias de seguridad: el plan gratuito de Supabase no permite descargarlas y pausa los proyectos con poca actividad.
 

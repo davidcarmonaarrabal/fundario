@@ -1,60 +1,96 @@
 import { useMemo } from 'react'
-import { FORMS, GENS, ITEMS, stateOf, tally } from './model.js'
+import { GENS, OPTIONS, TEXT, slotCard, slotState, tally } from './model.js'
+import { formName, t } from './i18n.js'
+import { Meter } from './Album.jsx'
 
-const pct = (n, t) => `${t ? Math.round((n / t) * 100) : 0} %`
+const pct = (n, total) => `${total ? Math.round((n / total) * 100) : 0} %`
 
-export default function Progress({ cards }) {
-  const { all, gens, forms, langs, sleeves } = useMemo(() => {
-    const langs = {}
-    let sleeves = 0
-    for (const i of ITEMS) {
-      const c = cards[i.id]
-      if (c?.change_sleeve) sleeves++
-      if (stateOf(c) === 'definitiva' && c.language) langs[c.language] = (langs[c.language] || 0) + 1
+// Cuenta las cartas definitivas por el valor de un campo (idioma, era…), de más a menos.
+function countBy(slots, cards, field) {
+  const out = {}
+  for (const s of slots) {
+    const c = slotCard(s, cards)
+    if (slotState(s, cards) === 'definitiva' && c[field]) out[c[field]] = (out[c[field]] || 0) + 1
+  }
+  return Object.entries(out).sort((a, b) => b[1] - a[1])
+}
+
+export default function Progress({ slots, cards, prefs }) {
+  const data = useMemo(() => {
+    let sleeves = 0, noLang = 0
+    for (const s of slots) {
+      const c = slotCard(s, cards)
+      if (!c) continue
+      if (c.change_sleeve) sleeves++
+      if (!c.language && Object.keys(TEXT).some((k) => k !== 'notes' && c[k])) noLang++
     }
+    const forms = [...new Set(slots.map((s) => s.form))]
     return {
-      all: tally(ITEMS, cards), sleeves,
-      gens: GENS.map((g) => [`Gen ${g}`, tally(ITEMS.filter((i) => i.gen === g), cards)]),
-      forms: FORMS.map((f) => [f, tally(ITEMS.filter((i) => i.form === f), cards)]),
-      langs: Object.entries(langs).sort((a, b) => b[1] - a[1]),
+      all: tally(slots, cards), sleeves, noLang,
+      gens: GENS.map((g) => [t('album.gen', { g }), tally(slots.filter((s) => s.gen === g), cards)]),
+      forms: forms.map((f) => [formName(f), tally(slots.filter((s) => s.form === f), cards)]),
+      langs: countBy(slots, cards, 'language'),
+      eras: countBy(slots, cards, 'era'),
     }
-  }, [cards])
-  const have = all.definitiva + all.mejorable, top = langs[0]?.[1] || 1
+  }, [slots, cards, prefs.lang])
+  const { all } = data
+  const have = all.definitiva + all.mejorable
+  const on = OPTIONS.filter((o) => prefs[o] !== false).map((o) => t(`opt.${o}`).toLowerCase())
   return (
     <div className="progress">
       <section className="total">
-        <h1>{have === 0 ? 'Tu álbum está por estrenar' : have === all.total ? 'Álbum completo' : `Te faltan ${all.falta} de ${all.total}`}</h1>
-        <div className="big" role="img" aria-label={`${all.definitiva} definitivas, ${all.mejorable} mejorables, ${all.falta} faltan`}>
+        <h1>{have === 0 ? t('stats.empty') : all.falta === 0 ? t('stats.full') : t('stats.left', { n: all.falta, t: all.total })}</h1>
+        <div className="big" role="img" aria-label={t('stats.big', { d: all.definitiva, m: all.mejorable, f: all.falta })}>
           {['definitiva', 'mejorable', 'falta'].map((k) => <i key={k} className={k} style={{ flexGrow: all[k] }} />)}
         </div>
         <dl>
-          <div className="definitiva"><dt>Definitivas</dt><dd>{all.definitiva}</dd></div>
-          <div className="mejorable"><dt>Mejorables</dt><dd>{all.mejorable}</dd></div>
-          <div className="falta"><dt>Faltan</dt><dd>{all.falta}</dd></div>
-          <div><dt>Conseguidas</dt><dd>{pct(have, all.total)}</dd></div>
-          <div><dt>Fundas por cambiar</dt><dd>{sleeves}</dd></div>
+          <div><dt>{t('stats.total')}</dt><dd>{all.total}</dd></div>
+          <div className="definitiva"><dt>{t('states.definitiva')}</dt><dd>{all.definitiva}</dd></div>
+          <div className="mejorable"><dt>{t('states.mejorable')}</dt><dd>{all.mejorable}</dd></div>
+          <div className="falta"><dt>{t('states.falta')}</dt><dd>{all.falta}</dd></div>
+          <div><dt>{t('stats.got')}</dt><dd>{pct(have, all.total)}</dd></div>
+          <div><dt>{t('stats.sleeves')}</dt><dd>{data.sleeves}</dd></div>
+          <div><dt>{t('stats.noLang')}</dt><dd>{data.noLang}</dd></div>
         </dl>
+        <p className="soft">{on.length ? t('stats.counting', { list: on.join(', ') }) : t('stats.onlyBase')}</p>
       </section>
-      <section><h2>Por generación</h2><Bars rows={gens} /></section>
-      <section><h2>Por forma</h2><Bars rows={forms} /></section>
-      <section>
-        <h2>Definitivas por idioma</h2>
-        {langs.length ? (
-          <ul className="bars">{langs.map(([l, n]) => <li key={l}><span>{l}</span><div className="track"><i className="lang" style={{ width: `${(n / top) * 100}%` }} /></div><b>{n}</b></li>)}</ul>
-        ) : <p>Aparecerá cuando anotes el idioma de alguna carta definitiva.</p>}
-      </section>
+      <section><h2>{t('stats.byGen')}</h2><Table head={t('stats.gen')} rows={data.gens} total={all} /></section>
+      <section><h2>{t('stats.byForm')}</h2><Table head={t('stats.form')} rows={data.forms} /></section>
+      <section><h2>{t('stats.byLang')}</h2><Ranking rows={data.langs} empty={t('stats.langEmpty')} /></section>
+      <section><h2>{t('stats.byEra')}</h2><Ranking rows={data.eras} empty={t('stats.eraEmpty')} /></section>
     </div>
   )
 }
 
-const Bars = ({ rows }) => (
-  <ul className="bars">
-    {rows.map(([name, t]) => (
-      <li key={name} aria-label={`${name}: ${t.definitiva} definitivas, ${t.mejorable} mejorables, ${t.falta} faltan`}>
-        <span>{name}</span>
-        <div className="track">{['definitiva', 'mejorable'].map((k) => <i key={k} className={k} style={{ width: `${(t[k] / t.total) * 100}%` }} />)}</div>
-        <b>{pct(t.definitiva + t.mejorable, t.total)}</b>
-      </li>
-    ))}
-  </ul>
+const Table = ({ head, rows, total }) => (
+  <div className="table-wrap">
+    <table className="stats">
+      <thead>
+        <tr><th scope="col">{head}</th><th scope="col">{t('state.definitiva')}</th><th scope="col">{t('state.mejorable')}</th>
+          <th scope="col">{t('state.falta')}</th><th scope="col">{t('stats.total')}</th><th scope="col">{t('stats.pctGot')}</th><th scope="col">{t('stats.pctFinal')}</th></tr>
+      </thead>
+      <tbody>
+        {rows.map(([name, r]) => <Row key={name} name={name} r={r} />)}
+      </tbody>
+      {total && <tfoot><Row name={t('stats.total')} r={total} /></tfoot>}
+    </table>
+  </div>
 )
+
+const Row = ({ name, r }) => (
+  <tr>
+    <th scope="row">{name}<Meter t={r} /></th>
+    <td className="definitiva">{r.definitiva}</td><td className="mejorable">{r.mejorable}</td><td className="falta">{r.falta}</td>
+    <td>{r.total}</td><td>{pct(r.definitiva + r.mejorable, r.total)}</td><td>{pct(r.definitiva, r.total)}</td>
+  </tr>
+)
+
+const Ranking = ({ rows, empty }) => {
+  if (!rows.length) return <p className="soft">{empty}</p>
+  const top = rows[0][1]
+  return (
+    <ul className="bars">
+      {rows.map(([l, n]) => <li key={l}><span>{l}</span><div className="track"><i className="lang" style={{ width: `${(n / top) * 100}%` }} /></div><b>{n}</b></li>)}
+    </ul>
+  )
+}

@@ -1,11 +1,17 @@
 import rows from './catalog.json' with { type: 'json' }
 
-export const ITEMS = rows.map(([id, gen, num, name, form]) => ({ id, gen, num, name, form }))
+// Qué opción hace falta para que cuente cada tipo de forma.
+const NEEDS = { Mega: 'mega', Gigamax: 'gmax', Alternativa: 'alt', Alola: 'regional', Galar: 'regional', Hisui: 'regional', Paldea: 'regional' }
+export const OPTIONS = ['alt', 'mega', 'gmax', 'regional']
+
+export const ITEMS = rows.map(([id, gen, num, name, form, en, alt]) => ({
+  id, gen, num, name, en, form, needs: [NEEDS[form], alt && 'alt'].filter(Boolean),
+}))
 export const GENS = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 export const FORMS = [...new Set(ITEMS.map((i) => i.form))]
 
 export const FALTA = 'falta', MEJORABLE = 'mejorable', DEFINITIVA = 'definitiva'
-export const LABEL = { falta: 'Falta', mejorable: 'Mejorable', definitiva: 'Definitiva' }
+export const STATES = [FALTA, MEJORABLE, DEFINITIVA]
 
 export const stateOf = (c) => (c?.final ? DEFINITIVA : c?.obtained ? MEJORABLE : FALTA)
 export const withState = (s) => ({ obtained: s !== FALTA, final: s === DEFINITIVA })
@@ -18,7 +24,7 @@ export const TEXT = {
 
 export const norm = (s) => String(s ?? '').replace('♀', ' hembra').replace('♂', ' macho')
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-  .replace(/hissui/g, 'hisui').replace(/[^a-z0-9]/g, '')
+  .replace(/\bde\b/g, '').replace(/hissui/g, 'hisui').replace(/wormadan/g, 'wormadam').replace(/[^a-z0-9]/g, '')
 
 export const emptyCard = (item_id) => ({
   item_id, obtained: false, final: false, change_sleeve: false,
@@ -31,8 +37,47 @@ export function cleanCard(c) {
   return out
 }
 
-export function tally(items, cards) {
-  const t = { falta: 0, mejorable: 0, definitiva: 0, total: items.length }
-  for (const i of items) t[stateOf(cards[i.id])]++
+export const hasData = (c) => !!c && (c.obtained || c.change_sleeve || Object.keys(TEXT).some((k) => c[k]))
+
+// Especies sin forma base (Burmy, Oricorio, Meowstic…): todas sus formas son alternativas.
+const NO_BASE = new Set(ITEMS.filter((i) => i.form === 'Alternativa').map((i) => i.num))
+for (const i of ITEMS) if (i.form === 'Normal') NO_BASE.delete(i.num)
+
+// Una casilla es lo que hay que conseguir. Casi siempre es una carta del catálogo, pero con las
+// formas alternativas desactivadas, en una especie sin forma base vale una carta de cualquiera de sus formas.
+const slotCache = new Map()
+export function slotsFor(prefs) {
+  const key = OPTIONS.map((o) => (prefs[o] === false ? 0 : 1)).join('')
+  if (slotCache.has(key)) return slotCache.get(key)
+  const on = (o) => prefs[o] !== false
+  const slots = [], merged = new Map()
+  for (const i of ITEMS) {
+    if (!on('alt') && NO_BASE.has(i.num) && i.form === 'Alternativa') {
+      const s = merged.get(i.num)
+      if (s) { s.items.push(i); continue }
+      const slot = { id: `${i.num}-any`, gen: i.gen, num: i.num, form: 'Normal', species: i.name.split(' ')[0], items: [i] }
+      merged.set(i.num, slot)
+      slots.push(slot)
+    } else if (i.needs.every(on)) {
+      slots.push({ id: i.id, gen: i.gen, num: i.num, form: i.form, items: [i] })
+    }
+  }
+  slotCache.set(key, slots)
+  return slots
+}
+
+const RANK = { falta: 0, mejorable: 1, definitiva: 2 }
+// La carta de la casilla: la de mejor estado o, si no hay ninguna, la primera forma.
+export function pickItem(slot, cards) {
+  let best = slot.items[0]
+  for (const i of slot.items) if (RANK[stateOf(cards[i.id])] > RANK[stateOf(cards[best.id])]) best = i
+  return best
+}
+export const slotCard = (slot, cards) => cards[pickItem(slot, cards).id]
+export const slotState = (slot, cards) => stateOf(slotCard(slot, cards))
+
+export function tally(slots, cards) {
+  const t = { falta: 0, mejorable: 0, definitiva: 0, total: slots.length }
+  for (const s of slots) t[slotState(s, cards)]++
   return t
 }
