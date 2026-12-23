@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import options from './options.json' with { type: 'json' }
-import { STATES, TEXT, emptyCard, pickItem, stateOf, withState } from './model.js'
+import { STATES, TEXT, emptyCard, imageOf, pickItem, stateOf, withState } from './model.js'
 import { formName, nameOf, slotName, t } from './i18n.js'
 
 const FIELDS = ['set_name', 'number', 'era', 'category', 'language', 'year', 'artist', 'annotation']
@@ -14,10 +14,12 @@ export default function Card({ slot, cards, close, save, canEdit }) {
   const s = stateOf(c)
   const item = slot.items.find((i) => i.id === id)
   const many = slot.items.length > 1
+  const img = imageOf(item)
   return (
     <dialog ref={ref} onClose={close} aria-labelledby="ficha-titulo">
       <form onSubmit={(e) => { e.preventDefault(); save({ ...c, item_id: id }, many ? from : null); ref.current.close() }}>
         <header className={s}>
+          {img && <img className="art" src={img} alt="" width="160" height="160" />}
           <p>Nº {String(slot.num).padStart(4, '0')} · {t('card.gen', { g: slot.gen })}{item.form !== 'Normal' && ` · ${formName(item.form)}`}</p>
           <h2 id="ficha-titulo">{many ? slotName(slot) : nameOf(item)}</h2>
         </header>

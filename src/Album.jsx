@@ -1,5 +1,5 @@
 import { memo, useDeferredValue, useMemo, useState } from 'react'
-import { GENS, norm, pickItem, slotCard, slotState, tally } from './model.js'
+import { GENS, imageOf, norm, pickItem, slotCard, slotState, tally } from './model.js'
 import { formName, nameOf, slotName, t } from './i18n.js'
 
 const VIEWS = ['todas', 'falta', 'mejorable', 'definitiva', 'funda']
@@ -61,7 +61,7 @@ export default function Album({ slots, cards, lang, onOpen, onCycle }) {
             <ul className="pockets">
               {list.map((s) => {
                 const card = slotCard(s, cards)
-                return <Pocket key={s.id} slot={s} state={slotState(s, cards)} sub={subtitle(s, card, cards)} sleeve={isView('funda', s, cards)}
+                return <Pocket key={s.id} slot={s} state={slotState(s, cards)} sub={subtitle(s, card, cards)} sleeve={isView('funda', s, cards)} img={imageOf(pickItem(s, cards))}
                   lang={lang} onOpen={onOpen} onCycle={onCycle} />
               })}
             </ul>
@@ -92,12 +92,13 @@ export const subtitle = (slot, card, cards) => {
   return slot.form !== 'Normal' ? formName(slot.form) : ''
 }
 
-const Pocket = memo(function Pocket({ slot, state, sub, sleeve, onOpen, onCycle }) {
+const Pocket = memo(function Pocket({ slot, state, sub, sleeve, img, onOpen, onCycle }) {
   const name = slotName(slot), label = t(`state.${state}`)
   return (
     <li className={`pocket ${state}`}>
       <button className="face" onClick={() => onOpen(slot.id)} aria-label={t('album.open', { name })}>
         <span className="num">{String(slot.num).padStart(4, '0')}</span>
+        {img && <img className="art" src={img} alt="" width="160" height="160" loading="lazy" decoding="async" />}
         <strong>{name}</strong>
         <span className="set">{sub}</span>
       </button>

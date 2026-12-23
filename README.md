@@ -58,6 +58,17 @@ Configura un proveedor propio en **Authentication > SMTP Settings**.
 - [ ] CAPTCHA activado en Supabase si empiezan a llegar registros falsos (hay que añadir su control al formulario).
 - [ ] Copias de seguridad: el plan gratuito de Supabase no permite descargarlas y pausa los proyectos con poca actividad.
 
+## Imágenes
+
+Las ilustraciones están en `public/img` (WebP de 320 px como máximo, calidad 75) y la lista de las que hay, en `src/images.json`.
+Para regenerarlas, por ejemplo tras añadir imágenes nuevas:
+
+```
+node scripts/imagenes.mjs "<carpeta Sugimori que contiene «Pokémon By Generation»>" "<carpeta RESTANTES>"
+```
+
+Las imágenes de RESTANTES se asignan a mano en la lista `EXTRA` del script. Las cartas sin imagen muestran solo el número y el nombre.
+
 ## Instalarla en el móvil
 
 - Android (Chrome): menú > **Instalar aplicación**.

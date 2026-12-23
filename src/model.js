@@ -1,4 +1,5 @@
 import rows from './catalog.json' with { type: 'json' }
+import withImage from './images.json' with { type: 'json' }
 
 // Qué opción hace falta para que cuente cada tipo de forma.
 const NEEDS = { Mega: 'mega', Gigamax: 'gmax', Alternativa: 'alt', Alola: 'regional', Galar: 'regional', Hisui: 'regional', Paldea: 'regional' }
@@ -8,6 +9,10 @@ export const ITEMS = rows.map(([id, gen, num, name, form, en, alt]) => ({
   id, gen, num, name, en, form, needs: [NEEDS[form], alt && 'alt'].filter(Boolean),
 }))
 export const GENS = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+
+// Ilustración de la carta, si la hay (la generan scripts/imagenes.mjs).
+const IMAGES = new Set(withImage)
+export const imageOf = (item) => (item && IMAGES.has(item.id) ? `/img/${item.id}.webp` : null)
 export const FORMS = [...new Set(ITEMS.map((i) => i.form))]
 
 export const FALTA = 'falta', MEJORABLE = 'mejorable', DEFINITIVA = 'definitiva'
