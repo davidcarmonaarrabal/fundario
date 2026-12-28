@@ -3,3 +3,6 @@ dist
 dist-preview
 .env
 .env.local
+
+# Contraseñas y claves que no deben subirse nunca
+secretos/
