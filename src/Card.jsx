@@ -4,6 +4,7 @@ import { ITEMS, STATES, TEXT, artOf, emptyCard, pickItem, stateOf, withState } f
 import { formName, getLang, nameOf, slotName, t } from './i18n.js'
 import namesJa from './names-ja.json' with { type: 'json' }
 import { reducedMotion } from './motion.js'
+import Viewer, { captionOf } from './Viewer.jsx'
 import { SEARCH_LANGS, cardImage, details, search, searchLang } from './tcgdex.js'
 
 const FIELDS = ['set_name', 'number', 'era', 'category', 'language', 'year', 'artist', 'annotation']
@@ -23,6 +24,7 @@ export default function Card({ slot, cards, close, save, canEdit }) {
   const [id, setId] = useState(from)
   const [c, set] = useState(cards[from] || emptyCard(from))
   const [finding, setFinding] = useState(false)
+  const [viewing, setViewing] = useState(false)
   useEffect(() => { ref.current.showModal() }, [])
   const s = stateOf(c)
   const item = slot.items.find((i) => i.id === id)
@@ -42,11 +44,11 @@ export default function Card({ slot, cards, close, save, canEdit }) {
   }))
 
   return (
-    <dialog ref={ref} onClose={() => setTimeout(close, reducedMotion() ? 0 : 200)} aria-labelledby="ficha-titulo">
+    <dialog ref={ref} onClose={(e) => { if (e.target === e.currentTarget) setTimeout(close, reducedMotion() ? 0 : 200) }} aria-labelledby="ficha-titulo">
       <form onSubmit={(e) => { e.preventDefault(); save({ ...c, item_id: id }, many ? from : null); ref.current.close() }}>
         <header className={s}>
           {img && (real
-            ? <a className="art-link" href={real} target="_blank" rel="noreferrer" aria-label={t('tcg.big')}><img className="art real" src={img} alt="" width="160" height="160" crossOrigin="anonymous" /></a>
+            ? <button type="button" className="art-link" onClick={() => setViewing(true)} aria-label={t('tcg.big')}><img className="art real" src={img} alt="" width="160" height="160" crossOrigin="anonymous" /></button>
             : <img className="art" src={img} alt="" width="160" height="160" />)}
           <p>Nº {String(slot.num).padStart(4, '0')} · {t('card.gen', { g: slot.gen })}{item.form !== 'Normal' && ` · ${formName(item.form)}`}</p>
           <h2 id="ficha-titulo">{many ? slotName(slot) : nameOf(item)}</h2>
@@ -99,6 +101,7 @@ export default function Card({ slot, cards, close, save, canEdit }) {
           <button className="primary" disabled={!canEdit}>{t('save')}</button>
         </footer>
       </form>
+      {viewing && <Viewer list={[{ id, name: many ? slotName(slot) : nameOf(item), image: c.tcg_image, caption: captionOf(c) }]} close={() => setViewing(false)} />}
     </dialog>
   )
 }

@@ -30,7 +30,9 @@ const ES = {
   'binder.find': 'Ir a un Pokémon: nombre o número', 'binder.toGen': 'Ir a una generación', 'binder.genShort': 'Generación…', 'binder.notFound': 'No hay nada con «{q}» en la carpeta.',
   'binder.genBreak': 'Cada generación empieza en una página nueva', 'binder.pages': 'Páginas', 'binder.page': 'Página',
   'binder.pageN': 'Página {n}', 'binder.of': 'Página {p} de {n}', 'binder.prev': 'Página anterior', 'binder.next': 'Página siguiente',
-  'binder.open': '{name}: {state}. Abrir la ficha',
+  'binder.open': '{name}: {state}. Abrir la ficha', 'binder.gallery': 'Ver mis cartas ({n})', 'binder.see': '{name}: {state}. Ver la carta en grande',
+  'viewer.title': '{name}, carta a tamaño completo', 'viewer.close': 'Cerrar', 'viewer.prev': 'Carta anterior', 'viewer.next': 'Carta siguiente',
+  'viewer.count': '{i} de {n}', 'viewer.zoom': 'Lupa', 'viewer.edit': 'Abrir la ficha', 'viewer.original': 'Imagen original', 'viewer.artist': 'ilustración de {a}',
 
   'hunt.title': 'Pendientes', 'hunt.lead': 'Lo que te queda por conseguir o mejorar. Toca el estado para cambiarlo.',
   'hunt.both': 'Faltan y mejorables', 'hunt.count': '{n} pendientes', 'hunt.done': 'No te queda nada pendiente con estos filtros.',
@@ -122,7 +124,9 @@ const EN = {
   'binder.find': 'Go to a Pokémon: name or number', 'binder.toGen': 'Go to a generation', 'binder.genShort': 'Generation…', 'binder.notFound': 'Nothing matches “{q}” in the binder.',
   'binder.genBreak': 'Start each generation on a new page', 'binder.pages': 'Pages', 'binder.page': 'Page',
   'binder.pageN': 'Page {n}', 'binder.of': 'Page {p} of {n}', 'binder.prev': 'Previous page', 'binder.next': 'Next page',
-  'binder.open': '{name}: {state}. Open the card',
+  'binder.open': '{name}: {state}. Open the card', 'binder.gallery': 'See my cards ({n})', 'binder.see': '{name}: {state}. See the card large',
+  'viewer.title': '{name}, full-size card', 'viewer.close': 'Close', 'viewer.prev': 'Previous card', 'viewer.next': 'Next card',
+  'viewer.count': '{i} of {n}', 'viewer.zoom': 'Magnifier', 'viewer.edit': 'Open the card details', 'viewer.original': 'Original image', 'viewer.artist': 'illustrated by {a}',
 
   'hunt.title': 'To find', 'hunt.lead': 'What you still need to get or upgrade. Tap the status to change it.',
   'hunt.both': 'Missing and upgradable', 'hunt.count': '{n} to go', 'hunt.done': 'Nothing left to find with these filters.',

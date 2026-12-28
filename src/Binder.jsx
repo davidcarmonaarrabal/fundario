@@ -4,6 +4,7 @@ import { cardImage } from './tcgdex.js'
 import { slotName, t } from './i18n.js'
 import { matches } from './Album.jsx'
 import { useSleeved } from './motion.js'
+import Viewer, { captionOf } from './Viewer.jsx'
 
 const AT = 'fundario:carpeta-pagina'
 const remembered = () => { try { return Number(sessionStorage.getItem(AT)) || 0 } catch { return 0 } }
@@ -30,7 +31,17 @@ export default function Binder({ slots, cards, prefs, changePrefs, onOpen }) {
   const [q, setQ] = useState('')
   const [miss, setMiss] = useState('')
   const [dir, setDir] = useState('jump') // hacia dónde se pasa la página, para la animación
+  const [viewing, setViewing] = useState(null) // posición en la galería de la carta que se ve en grande
   const last = pages.length - 1
+  // Las cartas enlazadas con TCGdex, en el orden de la carpeta, para verlas en grande una tras otra.
+  const gallery = useMemo(() => pages.flat().flatMap((s) => {
+    const card = s && cards[pickItem(s, cards).id]
+    return card?.tcg_image ? [{ id: s.id, name: slotName(s), image: card.tcg_image, caption: captionOf(card) }] : []
+  }), [pages, cards])
+  const view = (slotId) => {
+    const n = gallery.findIndex((g) => g.id === slotId)
+    if (n < 0) onOpen(slotId); else setViewing(n)
+  }
   const page = Math.min(at, last)
 
   // Como en una carpeta real, la primera página va a la derecha y la izquierda es la tapa.
@@ -113,6 +124,11 @@ export default function Binder({ slots, cards, prefs, changePrefs, onOpen }) {
           <input type="checkbox" checked={!!prefs.binderGen} onChange={(e) => relayout({ binderGen: e.target.checked })} />
           <span>{t('binder.genBreak')}</span>
         </label>
+        <button className="ghost binder-gallery" disabled={!gallery.length} onClick={() => {
+          // Empieza por la primera carta enlazada de la página que estás viendo, o de las siguientes.
+          const ids = new Set(pages.slice(Math.max(0, shown[0])).flat().filter(Boolean).map((s) => s.id))
+          setViewing(Math.max(0, gallery.findIndex((g) => ids.has(g.id))))
+        }}>{t('binder.gallery', { n: gallery.length })}</button>
         {miss && <p className="error" role="alert">{miss}</p>}
       </div>
 
@@ -120,7 +136,7 @@ export default function Binder({ slots, cards, prefs, changePrefs, onOpen }) {
         onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { touch.current = null }}>
         {shown.map((p, i) => p < 0 || p > last
           ? <div key={`c${i}`} className="sheet cover" aria-hidden="true"><span>Fundario</span></div>
-          : <Sheet key={p} n={p} slots={pages[p]} cards={cards} onOpen={onOpen} side={wide ? (i ? 'right' : 'left') : 'single'} />)}
+          : <Sheet key={p} n={p} slots={pages[p]} cards={cards} onOpen={view} side={wide ? (i ? 'right' : 'left') : 'single'} />)}
       </div>
 
       <nav className="turn" aria-label={t('binder.pages')}>
@@ -130,6 +146,7 @@ export default function Binder({ slots, cards, prefs, changePrefs, onOpen }) {
         <span aria-live="polite">{t('binder.of', { p: label, n: pages.length })}</span>
         <button className="ghost" onClick={() => step(1)} disabled={atEnd} aria-label={t('binder.next')}>›</button>
       </nav>
+      {viewing !== null && <Viewer list={gallery} start={viewing} close={() => setViewing(null)} onEdit={onOpen} />}
     </div>
   )
 }
@@ -160,7 +177,7 @@ const Sleeve = memo(function Sleeve({ slot, card, item, onOpen }) {
   const name = slotName(slot), real = cardImage(card?.tcg_image), art = imageOf(item)
   return (
     <li className={`sleeve ${state}${real ? ' has-card' : ''}${fx}`}>
-      <button onClick={() => onOpen(slot.id)} aria-label={t('binder.open', { name, state: t(`state.${state}`) })} title={name}>
+      <button onClick={() => onOpen(slot.id)} aria-label={t(real ? 'binder.see' : 'binder.open', { name, state: t(`state.${state}`) })} title={name}>
         {real
           ? <img className="card-img" src={real} alt="" loading="lazy" decoding="async" crossOrigin="anonymous" />
           : <>
