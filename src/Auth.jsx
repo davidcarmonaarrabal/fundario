@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { DEMO, explain, sb, signInWithGoogle } from './store.js'
 import { t } from './i18n.js'
+import Logo from './Logo.jsx'
 import { LangPicker, LegalLinks } from './Settings.jsx'
 
 const SAMPLE = ['definitiva', 'definitiva', 'mejorable', 'mejorable', 'falta', 'definitiva', 'definitiva', 'mejorable', 'falta']
@@ -40,7 +41,7 @@ export default function Auth({ go, demo, prefs, changePrefs }) {
   return (
     <div className="welcome">
       <section className="pitch">
-        <p className="logo">Fundario</p>
+        <p className="logo"><Logo /><span>Fundario</span></p>
         <h1>{t('auth.pitchTitle')}</h1>
         <p>{t('auth.pitch')}</p>
         <ul className="pockets demo" aria-hidden="true">{SAMPLE.map((s, k) => <li key={k} className={`pocket ${s}${s === 'falta' ? '' : ` from-falta to-${s}`}`} style={{ '--k': k }} />)}</ul>

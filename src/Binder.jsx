@@ -5,6 +5,7 @@ import { slotName, t } from './i18n.js'
 import { matches } from './Album.jsx'
 import { useSleeved } from './motion.js'
 import Viewer, { captionOf } from './Viewer.jsx'
+import Logo from './Logo.jsx'
 
 const AT = 'fundario:carpeta-pagina'
 const remembered = () => { try { return Number(sessionStorage.getItem(AT)) || 0 } catch { return 0 } }
@@ -135,7 +136,7 @@ export default function Binder({ slots, cards, prefs, changePrefs, onOpen }) {
       <div className="spread" data-dir={dir} style={{ '--cols': cols, '--rows': rows, '--ratio': (cols * 63) / (rows * 88), '--pages': shown.length }}
         onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { touch.current = null }}>
         {shown.map((p, i) => p < 0 || p > last
-          ? <div key={`c${i}`} className="sheet cover" aria-hidden="true"><span>Fundario</span></div>
+          ? <div key={`c${i}`} className="sheet cover" aria-hidden="true"><Logo /><span>Fundario</span></div>
           : <Sheet key={p} n={p} slots={pages[p]} cards={cards} onOpen={view} side={wide ? (i ? 'right' : 'left') : 'single'} />)}
       </div>
 

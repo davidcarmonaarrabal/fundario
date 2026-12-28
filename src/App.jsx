@@ -11,6 +11,7 @@ import Settings from './Settings.jsx'
 import Card from './Card.jsx'
 import Legal from './Legal.jsx'
 import { withTransition } from './motion.js'
+import Logo from './Logo.jsx'
 
 // Iconos de la barra de abajo en el móvil.
 const ICONS = {
@@ -80,7 +81,7 @@ export default function App() {
   }, [prefs, user])
 
   if (LEGAL.includes(path)) return <Legal page={path} go={go} />
-  if (user === undefined) return <p className="center" role="status">{t('opening')}</p>
+  if (user === undefined) return <div className="loading" role="status"><Logo className="loader" /><p>{t('opening')}</p></div>
   if (recovering) return <NewPassword done={() => setRecovering(false)} />
   if (!user) return <Auth go={go} prefs={prefs} changePrefs={changePrefs} demo={() => { keep(DEMO_USER, cached('demo')); setUser(DEMO_USER) }} />
   return <Home key={user.id} user={user} path={OLD[path] || path} go={go} prefs={prefs} changePrefs={changePrefs}
@@ -146,7 +147,7 @@ function Home({ user, path, go, prefs, changePrefs, leave }) {
   return (
     <>
       <header className="bar">
-        <a className="logo" href="/" onClick={(e) => { e.preventDefault(); go('/') }}>Fundario</a>
+        <a className="logo" href="/" onClick={(e) => { e.preventDefault(); go('/') }}><Logo /><span>Fundario</span></a>
         <nav aria-label={t('nav')}>
           {TABS.map(([p, k]) => (
             <a key={p} href={p} aria-current={page === p ? 'page' : undefined} onClick={(e) => { e.preventDefault(); go(p) }}>

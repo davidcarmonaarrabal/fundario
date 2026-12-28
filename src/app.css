@@ -146,8 +146,10 @@ form.binder-find{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:8px}
 display:grid;grid-template-rows:auto auto;gap:8px;padding:14px 14px 8px;background:var(--sheet);border-radius:12px;box-shadow:0 1px 0 var(--line),0 8px 26px #24152818}
 .sheet.left{border-radius:12px 3px 3px 12px;box-shadow:inset -14px 0 14px -12px #24152833,0 8px 26px #24152818}
 .sheet.right{border-radius:3px 12px 12px 3px;box-shadow:inset 14px 0 14px -12px #24152833,0 8px 26px #24152818}
-.sheet.cover{display:grid;place-content:center;background:var(--brand);color:var(--brand-ink)}
-.cover span{font-stretch:118%;font-weight:750;font-size:clamp(1.4rem,3vw,2.4rem);opacity:.35}
+.sheet.cover{display:grid;place-content:center;justify-items:center;gap:18px;background:var(--brand);color:var(--brand-ink)}
+.cover span{font-stretch:118%;font-weight:750;font-size:clamp(1.2rem,2.4vw,2rem);opacity:.3}
+/* En la tapa, el logo va en relieve: el mismo dibujo, sin color. */
+.cover .mark{width:clamp(70px,34%,190px)}.cover .mark path{fill:#ffffff16;stroke:none}.cover .mark .m-falta{fill:none;stroke:#ffffff26}
 .sleeves{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:clamp(4px,.8vw,9px);aspect-ratio:var(--ratio)}
 .sleeve{position:relative;container-type:size;border-radius:6px;overflow:hidden;background:light-dark(#efe9f1,#2b2130);box-shadow:inset 0 0 0 1.5px var(--line)}
 .sleeve.void{background:none;box-shadow:inset 0 0 0 1.5px light-dark(#e6dee8,#33283a)}
@@ -170,6 +172,27 @@ display:grid;grid-template-rows:auto auto;gap:8px;padding:14px 14px 8px;backgrou
 .turn input{width:min(420px,40vw);min-height:0;padding:0;border:0;background:none;accent-color:var(--brand)}
 :root .turn input{accent-color:light-dark(var(--brand),#b07bbd)}
 .turn span{min-width:10.5em;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* ---------- Logo ----------
+   Seis fundas; la que está por llenar es la invitación a seguir la colección. */
+.mark{display:block;flex:none;overflow:visible}
+.mark path{transform-box:fill-box;transform-origin:50% 60%}
+.m-definitiva{fill:var(--gold)}.m-mejorable{fill:var(--green)}.m-falta{fill:#5a3561;stroke:#a98ab0;stroke-width:13}
+.logo{display:inline-flex;align-items:center;gap:.6rem;line-height:1}.logo .mark{height:1.25em;width:auto}
+.logo .mark path{animation:mark-drop .5s calc(.1s + var(--k) * 60ms) cubic-bezier(.2,.8,.2,1) both}
+@keyframes mark-drop{from{opacity:0;transform:translateY(-35%)}}
+/* Al pasar por encima, la funda vacía se llena: el álbum completo. */
+.logo .m-falta{transition:fill .35s,stroke .35s}
+@media(hover:hover){.logo:hover .m-falta{fill:var(--gold);stroke:var(--gold)}.logo:hover .mark path{animation:mark-wave .45s calc(var(--k) * 45ms) ease-out}}
+@keyframes mark-wave{40%{transform:translateY(-14%)}}
+/* Pantalla de carga: las fundas laten una tras otra y la vacía se llena y se vacía. */
+.loading{display:grid;place-content:center;justify-items:center;gap:18px;min-height:100dvh;margin:0;background:var(--brand);color:var(--brand-ink);font-weight:600}
+.loading p{margin:0;opacity:.8}
+.loader{width:84px}
+.loader path{animation:mark-pulse 1.5s calc(var(--k) * 120ms) ease-in-out infinite}
+.loader .m-falta{animation:mark-pulse 1.5s calc(var(--k) * 120ms) ease-in-out infinite,mark-fill 3s ease-in-out infinite}
+@keyframes mark-pulse{0%,100%{transform:none;opacity:1}50%{transform:scale(.84);opacity:.6}}
+@keyframes mark-fill{0%,25%,100%{fill:#5a3561;stroke:#a98ab0}50%,75%{fill:var(--gold);stroke:var(--gold)}}
 
 /* ---------- Visor de cartas ----------
    La carta a pantalla completa. Se inclina con el puntero (--rx, --ry) y el reflejo sigue a la luz (--mx, --my). */
