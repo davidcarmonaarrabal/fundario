@@ -31,10 +31,28 @@ alter table public.cards add column if not exists tcg_id text check (char_length
 alter table public.cards add column if not exists tcg_image text
   check (char_length(tcg_image) <= 200 and tcg_image ~ '^https://assets\.tcgdex\.net/[A-Za-z0-9._/-]+$');
 
+-- Historial: cuándo se consiguió cada carta y cuándo pasó a definitiva (añadido después).
+alter table public.cards add column if not exists obtained_at timestamptz;
+alter table public.cards add column if not exists final_at timestamptz;
+-- Las que ya estaban conseguidas toman como fecha su último cambio, que es lo más parecido que hay.
+update public.cards set obtained_at = updated_at where obtained and obtained_at is null;
+update public.cards set final_at = coalesce(obtained_at, updated_at) where final and final_at is null;
+
+-- Las fechas las pone la base de datos: si ya estaba conseguida se queda la fecha que tenía; si no, la que
+-- mande la app (al deshacer un cambio) siempre que no sea futura, o ahora.
 create or replace function public.touch_updated_at() returns trigger
 language plpgsql set search_path = '' as $$
+declare
+  was_obtained boolean := tg_op = 'UPDATE' and old.obtained;
+  was_final boolean := tg_op = 'UPDATE' and old.final;
 begin
   new.updated_at := now();
+  new.obtained_at := case when not new.obtained then null
+    when was_obtained then coalesce(old.obtained_at, now())
+    else least(coalesce(new.obtained_at, now()), now()) end;
+  new.final_at := case when not new.final then null
+    when was_final then coalesce(old.final_at, now())
+    else least(coalesce(new.final_at, now()), now()) end;
   return new;
 end $$;
 
@@ -65,6 +83,40 @@ create policy "cambiar mis cartas" on public.cards for update to authenticated
 drop policy if exists "borrar mis cartas" on public.cards;
 create policy "borrar mis cartas" on public.cards for delete to authenticated
   using ((select auth.uid()) = user_id);
+
+-- Compartir la colección con un enlace de solo lectura. Quien tenga el enlace ve las cartas y el estado,
+-- pero no las notas ni las anotaciones. Dejar de compartir borra el enlace; uno nuevo tiene otro código.
+create table if not exists public.shares (
+  user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  token uuid not null unique default gen_random_uuid(),
+  created_at timestamptz not null default now()
+);
+alter table public.shares enable row level security;
+revoke all on public.shares from anon, authenticated;
+grant select, insert, delete on public.shares to authenticated;
+drop policy if exists "ver mi enlace" on public.shares;
+create policy "ver mi enlace" on public.shares for select to authenticated using ((select auth.uid()) = user_id);
+drop policy if exists "crear mi enlace" on public.shares;
+create policy "crear mi enlace" on public.shares for insert to authenticated with check ((select auth.uid()) = user_id);
+drop policy if exists "borrar mi enlace" on public.shares;
+create policy "borrar mi enlace" on public.shares for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- Lo que ve quien abre el enlace: las preferencias (qué formas cuentan) y las cartas, sin notas.
+create or replace function public.shared_collection(p_token uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'prefs', coalesce(u.raw_user_meta_data -> 'prefs', '{}'::jsonb),
+    'cards', coalesce((select jsonb_agg(jsonb_build_object(
+      'item_id', c.item_id, 'obtained', c.obtained, 'final', c.final, 'change_sleeve', c.change_sleeve,
+      'set_name', c.set_name, 'number', c.number, 'era', c.era, 'category', c.category, 'language', c.language,
+      'year', c.year, 'artist', c.artist, 'tcg_id', c.tcg_id, 'tcg_image', c.tcg_image,
+      'obtained_at', c.obtained_at, 'final_at', c.final_at))
+      from public.cards c where c.user_id = s.user_id), '[]'::jsonb))
+  from public.shares s join auth.users u on u.id = s.user_id
+  where s.token = p_token
+$$;
+revoke execute on function public.shared_collection(uuid) from public;
+grant execute on function public.shared_collection(uuid) to anon, authenticated;
 
 -- Borrar la propia cuenta (y, en cascada, todas sus cartas).
 create or replace function public.delete_my_account() returns void

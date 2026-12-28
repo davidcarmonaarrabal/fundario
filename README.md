@@ -89,7 +89,18 @@ La pestaña **Carpeta** muestra el álbum como una carpeta física, página a p�
 (2×2, 3×3, 4×2, 3×4, 4×3 o 4×4, en columnas × filas) y hacer que cada generación empiece en una página nueva.
 Las dos opciones se guardan en la cuenta. En el ordenador se ven dos páginas a la vez, con la primera a la derecha
 como en una carpeta real. Para pasar de página: los botones, la barra, las flechas del teclado o deslizar el dedo.
-El reparto en páginas está en `binderPages` de `src/model.js`.
+El reparto en páginas está en `binderPages` de `src/model.js`. **Guardar imagen** descarga la página que ves como PNG
+(o abre el menú de compartir en el móvil); lo dibuja `src/snapshot.js`.
+
+## Compartir y progreso
+
+- **Compartir**: en Ajustes se crea un enlace `/c/<código>` que enseña la carpeta y los pendientes sin poder cambiar nada,
+  y sin notas ni anotaciones. Lo sirve la función `shared_collection` de `schema.sql`; dejar de compartir borra el código.
+- **Progreso en el tiempo**: la base de datos guarda cuándo conseguiste cada carta y cuándo pasó a definitiva
+  (`obtained_at`, `final_at`). Las cartas de antes de esta función toman la fecha de su último cambio.
+- **Seleccionar varias** (Álbum) marca muchas cartas de una vez, con deshacer.
+
+Estas tres cosas necesitan la versión actual de `supabase/schema.sql` aplicada en la base de datos.
 
 ## Instalarla en el móvil
 
@@ -107,6 +118,8 @@ El reparto en páginas está en `binderPages` de `src/model.js`.
 | `supabase/schema.sql` | Tablas, permisos y catálogo |
 | `src/catalog.json` | Lista de cartas. Si la cambias, añade también la fila en `schema.sql` |
 | `src/Binder.jsx` | Vista de carpeta |
+| `src/Shared.jsx` | Página pública de una colección compartida |
+| `src/History.jsx` | Gráfica de progreso en el tiempo |
 | `src/store.js` | Sesión, carga y guardado |
 | `src/excel.js` | Importar y exportar Excel |
 | `src/Legal.jsx` | Privacidad y condiciones |

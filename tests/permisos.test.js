@@ -12,7 +12,7 @@ const as = async (uid, sql, role = 'authenticated') => {
 
 test('permisos de la base de datos', async (t) => {
   await db.exec(`create role anon; create role authenticated; create schema auth;
-    create table auth.users(id uuid primary key);
+    create table auth.users(id uuid primary key, raw_user_meta_data jsonb);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;
     grant usage on schema auth, public to anon, authenticated;
     insert into auth.users values ('${A}'),('${B}');`)
@@ -46,6 +46,38 @@ test('permisos de la base de datos', async (t) => {
     await assert.rejects(as(A, `insert into public.items values ('x',1)`), /permission denied/)
     await assert.rejects(as(A, `update public.cards set tcg_id='x', tcg_image='https://malicioso.example/x'`), /check constraint/)
     assert.equal((await as(A, `update public.cards set tcg_id='sv03.5-005', tcg_image='https://assets.tcgdex.net/es/sv/sv03.5/005'`)).affectedRows, 1)
+  })
+  await t.test('las fechas del historial las pone la base de datos', async () => {
+    await as(A, `insert into public.cards(item_id, obtained, obtained_at) values ('0004-charmander', true, '2099-01-01')`)
+    let r = (await as(A, `select obtained_at, final_at from public.cards where item_id='0004-charmander'`)).rows[0]
+    assert.ok(r.obtained_at <= new Date(), 'una fecha futura se cambia por ahora')
+    assert.equal(r.final_at, null)
+    const first = r.obtained_at
+    await as(A, `update public.cards set final=true, obtained_at='2020-01-01' where item_id='0004-charmander'`)
+    r = (await as(A, `select obtained_at, final_at from public.cards where item_id='0004-charmander'`)).rows[0]
+    assert.equal(+r.obtained_at, +first, 'si ya estaba conseguida, su fecha no se puede cambiar')
+    assert.ok(r.final_at)
+    await as(A, `update public.cards set obtained=false, final=false where item_id='0004-charmander'`)
+    r = (await as(A, `select obtained_at, final_at from public.cards where item_id='0004-charmander'`)).rows[0]
+    assert.deepEqual([r.obtained_at, r.final_at], [null, null], 'si falta, no hay fechas')
+    await as(A, `update public.cards set obtained=true, obtained_at='2024-05-01' where item_id='0004-charmander'`)
+    r = (await as(A, `select obtained_at from public.cards where item_id='0004-charmander'`)).rows[0]
+    assert.equal(r.obtained_at.toISOString().slice(0, 10), '2024-05-01', 'al deshacer se respeta la fecha que tenía')
+  })
+  await t.test('compartir: el enlace enseña la colección sin notas, y nada más', async () => {
+    await as(A, `update public.cards set notes='privado', annotation='privada' where item_id='0001-bulbasaur'`)
+    const token = (await as(A, 'insert into public.shares default values returning token')).rows[0].token
+    const got = (await as(null, `select public.shared_collection('${token}') as c`, 'anon')).rows[0].c
+    assert.ok(got.cards.length >= 1)
+    assert.ok(got.cards.every((c) => !('notes' in c) && !('annotation' in c)), 'sin notas ni anotaciones')
+    assert.ok(got.cards.some((c) => c.item_id === '0001-bulbasaur' && c.obtained))
+    assert.equal((await as(null, `select public.shared_collection('${'0'.repeat(8)}-0000-0000-0000-${'0'.repeat(12)}') as c`, 'anon')).rows[0].c, null, 'un código inventado no da nada')
+    await assert.rejects(as(null, 'select * from public.shares', 'anon'), /permission denied/)
+    assert.equal((await as(B, 'select * from public.shares')).rows.length, 0, 'nadie ve el enlace de otro')
+    assert.equal((await as(B, 'delete from public.shares')).affectedRows, 0, 'ni lo borra')
+    await assert.rejects(as(B, `insert into public.shares(user_id) values ('${A}')`), /row-level security|duplicate/)
+    assert.equal((await as(A, 'delete from public.shares')).affectedRows, 1)
+    assert.equal((await as(null, `select public.shared_collection('${token}') as c`, 'anon')).rows[0].c, null, 'al dejar de compartir el enlace deja de funcionar')
   })
   await t.test('borrar cuenta borra solo la propia', async () => {
     await as(B, `insert into public.cards(item_id) values ('0001-bulbasaur')`)

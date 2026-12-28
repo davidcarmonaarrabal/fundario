@@ -12,6 +12,7 @@ const TEXTS = {
       ['Quién más interviene', 'Supabase guarda las cuentas y los álbumes, Vercel sirve la app, Google interviene si eliges entrar con tu cuenta de Google y un proveedor de correo envía los mensajes de la cuenta. Tratan los datos por encargo nuestro y algunos pueden hacerlo fuera del Espacio Económico Europeo, con las garantías que exige la ley. No vendemos ni cedemos tus datos.'],
       ['Cuánto tiempo', 'Mientras tengas la cuenta. Puedes borrarla en Ajustes y se eliminan tu cuenta y tus fichas. Las copias de seguridad y los registros técnicos de los proveedores pueden tardar un tiempo en desaparecer.'],
       ['Tus derechos', `Puedes acceder a tus datos, corregirlos, borrarlos, llevártelos u oponerte a su uso. En la app puedes exportarlos y borrarlos; para lo demás, escribe a ${mail}. También puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).`],
+      ['Si compartes tu colección', 'Solo si creas un enlace en Ajustes. Quien lo tenga ve las cartas de tu álbum, su estado y sus datos (set, numeración, idioma, ilustrador, fechas), pero no tus notas, tus anotaciones ni tu correo. Puedes dejar de compartir cuando quieras y el enlace deja de funcionar al momento.'],
       ['En tu dispositivo', 'Guardamos tu sesión, tus preferencias y una copia del álbum para que puedas consultarlo sin conexión. La sesión y el álbum se borran al cerrar sesión.'],
     ]],
     terms: ['Condiciones de uso', [
@@ -31,6 +32,7 @@ const TEXTS = {
       ['Who else is involved', 'Supabase stores accounts and albums, Vercel serves the app, Google takes part if you choose to sign in with your Google account, and an email provider sends account messages. They process data on our behalf, and some may do so outside the European Economic Area, with the safeguards the law requires. We do not sell or share your data.'],
       ['How long', 'For as long as you keep your account. You can delete it in Settings, and your account and cards are removed. Provider backups and technical logs may take some time to disappear.'],
       ['Your rights', `You can access, correct, delete or take your data with you, or object to its use. In the app you can export and delete it; for anything else, write to ${mail}. You can also complain to the Spanish Data Protection Agency (aepd.es).`],
+      ['If you share your collection', 'Only if you create a link in Settings. Anyone with it sees the cards in your album, their status and details (set, number, language, illustrator, dates), but not your notes, your annotations or your email. You can stop sharing at any time and the link stops working straight away.'],
       ['On your device', 'We keep your session, your preferences and a copy of the album so you can look at it offline. The session and the album are removed when you sign out.'],
     ]],
     terms: ['Terms of use', [

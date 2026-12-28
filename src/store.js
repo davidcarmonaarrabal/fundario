@@ -1,10 +1,31 @@
-import { createClient } from '@supabase/supabase-js'
+import { AuthClient } from '@supabase/auth-js'
+import { PostgrestClient } from '@supabase/postgrest-js'
 import { cleanCard } from './model.js'
 import { defaultLang, t } from './i18n.js'
 
 const url = import.meta.env.VITE_SUPABASE_URL, key = import.meta.env.VITE_SUPABASE_KEY
 export const DEMO = !url || !key
-export const sb = DEMO ? null : createClient(url, key)
+// Solo las dos piezas de Supabase que usa la app: la sesión y la base de datos. El cliente completo
+// trae además almacenamiento, tiempo real y funciones, y pesa casi el doble. Los ajustes son los mismos
+// que pone createClient, incluido el nombre con que guarda la sesión, para que nadie tenga que volver a entrar.
+function client() {
+  const base = url.endsWith('/') ? url : url + '/'
+  const auth = new AuthClient({
+    url: new URL('auth/v1', base).href, headers: { Authorization: `Bearer ${key}`, apikey: key },
+    storageKey: `sb-${new URL(base).hostname.split('.')[0]}-auth-token`,
+    autoRefreshToken: true, persistSession: true, detectSessionInUrl: true, flowType: 'implicit',
+  })
+  const withSession = async (input, init) => {
+    const { data } = await auth.getSession()
+    const headers = new Headers(init?.headers)
+    if (!headers.has('apikey')) headers.set('apikey', key)
+    if (!headers.has('Authorization')) headers.set('Authorization', `Bearer ${data.session?.access_token ?? key}`)
+    return fetch(input, { ...init, headers })
+  }
+  const rest = new PostgrestClient(new URL('rest/v1', base).href, { fetch: withSession })
+  return { auth, from: (table) => rest.from(table), rpc: (fn, args, opts) => rest.rpc(fn, args, opts) }
+}
+export const sb = DEMO ? null : client()
 
 const ls = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } },
@@ -37,12 +58,14 @@ export function saveCards(uid, cards) {
   const job = queue.then(async () => {
     for (let i = 0; i < cards.length; i += 500) {
       const rows = cards.slice(i, i + 500).map((c) => ({ ...c, user_id: uid }))
-      let { error } = await sb.from('cards').upsert(rows, { onConflict: 'user_id,item_id' })
-      // Si la base de datos aún no tiene las columnas de TCGdex (falta volver a ejecutar schema.sql),
-      // se guarda lo demás y se avisa al enlazar una carta.
+      const put = (list) => sb.from('cards').upsert(list, { onConflict: 'user_id,item_id' })
+      let { error } = await put(rows)
+      // Si la base de datos aún no tiene las columnas nuevas (falta volver a ejecutar schema.sql), se guarda
+      // lo demás: primero sin las fechas del historial y, si tampoco, sin el enlace de TCGdex (y se avisa).
+      if (error && /obtained_at|final_at/.test(error.message || '')) ({ error } = await put(rows.map(({ obtained_at, final_at, ...r }) => r)))
       if (error && /tcg_(id|image)/.test(error.message || '')) {
         const linked = rows.some((r) => r.tcg_id)
-        ;({ error } = await sb.from('cards').upsert(rows.map(({ tcg_id, tcg_image, ...r }) => r), { onConflict: 'user_id,item_id' }))
+        ;({ error } = await put(rows.map(({ tcg_id, tcg_image, obtained_at, final_at, ...r }) => r)))
         if (!error && linked) error = new Error('tcg schema')
       }
       if (error) throw error
@@ -79,3 +102,26 @@ export async function savePrefs(prefs, user) {
 }
 
 export const signInWithGoogle = () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin } })
+
+// Enlace para compartir la colección (solo lectura). Cada cuenta tiene como mucho uno.
+export const shareUrl = (token) => `${location.origin}/c/${token}`
+export async function getShare() {
+  const { data, error } = await sb.from('shares').select('token').maybeSingle()
+  if (error) throw error
+  return data?.token || null
+}
+export async function createShare() {
+  const { data, error } = await sb.from('shares').insert({}).select('token').single()
+  if (error) throw error
+  return data.token
+}
+export async function deleteShare() {
+  const { error } = await sb.from('shares').delete().not('token', 'is', null)
+  if (error) throw error
+}
+export async function loadShared(token) {
+  const { data, error } = await sb.rpc('shared_collection', { p_token: token })
+  if (error) throw error
+  if (!data) return null
+  return { prefs: pickPrefs(data.prefs), cards: Object.fromEntries((data.cards || []).map((c) => [c.item_id, cleanCard(c)])) }
+}

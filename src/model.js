@@ -36,8 +36,11 @@ export const norm = (s) => String(s ?? '').replace('♀', ' hembra').replace('�
 
 export const emptyCard = (item_id) => ({
   item_id, obtained: false, final: false, change_sleeve: false,
-  ...Object.fromEntries(Object.keys(TEXT).map((k) => [k, null])), tcg_id: null, tcg_image: null,
+  ...Object.fromEntries(Object.keys(TEXT).map((k) => [k, null])), tcg_id: null, tcg_image: null, obtained_at: null, final_at: null,
 })
+
+// Fecha válida y no futura en formato ISO, o null.
+const dateOr = (v) => { const d = v ? new Date(v) : null; return d && !isNaN(d) && d <= new Date(Date.now() + 60000) ? d.toISOString() : null }
 
 export function cleanCard(c) {
   const out = { ...emptyCard(c.item_id), final: !!c.final, obtained: !!(c.obtained || c.final), change_sleeve: !!c.change_sleeve }
@@ -45,7 +48,43 @@ export function cleanCard(c) {
   // Carta enlazada con TCGdex: las dos cosas van juntas o ninguna.
   const id = String(c.tcg_id ?? '').trim().slice(0, 60)
   if (id && validImage(c.tcg_image) && c.tcg_image.length <= 200) Object.assign(out, { tcg_id: id, tcg_image: c.tcg_image })
+  // Cuándo se consiguió y cuándo pasó a definitiva (para el historial). Solo si sigue en ese estado.
+  out.obtained_at = out.obtained ? dateOr(c.obtained_at) : null
+  out.final_at = out.final ? dateOr(c.final_at) : null
   return out
+}
+
+// Pone las fechas al cambiar de estado: la de antes si ya lo estaba, la que traiga (deshacer) o ahora.
+// La base de datos hace lo mismo por su cuenta, así que esto solo adelanta lo que verá al recargar.
+export function stamp(before, c) {
+  const now = new Date().toISOString()
+  const keep = (on, was, prev, own) => (!on ? null : was ? prev || own || now : own || now)
+  return { ...c, obtained_at: keep(c.obtained, before?.obtained, before?.obtained_at, c.obtained_at), final_at: keep(c.final, before?.final, before?.final_at, c.final_at) }
+}
+
+// Historial mes a mes: cuántas casillas tenías conseguidas y definitivas al final de cada mes.
+// Solo cuenta lo que tienes ahora; las cartas sin fecha (de antes de guardarse las fechas) van aparte.
+export function history(slots, cards, today = new Date()) {
+  const got = [], fin = []
+  let undated = 0
+  for (const s of slots) {
+    const c = slotCard(s, cards)
+    if (!c?.obtained) continue
+    if (!c.obtained_at) { undated++; continue }
+    got.push(c.obtained_at.slice(0, 7))
+    if (c.final) fin.push((c.final_at || c.obtained_at).slice(0, 7))
+  }
+  if (!got.length) return { months: [], got: [], fin: [], undated }
+  const months = []
+  const end = today.toISOString().slice(0, 7)
+  for (let [y, m] = [...got].sort()[0].split('-').map(Number); ; m++) {
+    if (m > 12) { m = 1; y++ }
+    const k = `${y}-${String(m).padStart(2, '0')}`
+    months.push(k)
+    if (k >= end || months.length > 600) break
+  }
+  const upTo = (list) => months.map((k) => list.filter((x) => x <= k).length)
+  return { months, got: upTo(got), fin: upTo(fin), undated }
 }
 
 export const hasData = (c) => !!c && (c.obtained || c.change_sleeve || !!c.tcg_id || Object.keys(TEXT).some((k) => c[k]))

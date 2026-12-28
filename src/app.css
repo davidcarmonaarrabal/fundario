@@ -135,7 +135,7 @@ fieldset.segmented{display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:14px 0}.
 
 /* Carpeta: páginas con fundas como las de una carpeta de verdad. --chrome es la altura que ocupa lo que no es página. */
 .binder{--chrome:370px;--pad:clamp(16px,3vw,32px);max-width:1500px;margin:auto;padding:18px var(--pad) 28px;display:grid;gap:14px}
-.binder-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px 16px}
+.binder-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:10px 16px}
 .binder-tools .chips{grid-column:1/-1;align-items:center}.binder-tools .chips>span{flex:none;color:var(--soft);font-weight:600}
 .binder-tools .chips button{display:inline-flex;align-items:center;gap:.45rem;font-variant-numeric:tabular-nums}
 .chips svg{fill:currentColor;opacity:.75}
@@ -155,12 +155,12 @@ display:grid;grid-template-rows:auto auto;gap:8px;padding:14px 14px 8px;backgrou
 .sleeve.void{background:none;box-shadow:inset 0 0 0 1.5px light-dark(#e6dee8,#33283a)}
 .sleeve.mejorable{background:var(--green);color:var(--on);box-shadow:none}.sleeve.definitiva{background:var(--gold);color:var(--on);box-shadow:none}
 .sleeve.has-card{background:light-dark(#ded5e1,#1d1620)}
-.sleeve button{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;width:100%;padding:7cqi 6cqi 6cqi;border:0;background:none;text-align:center}
-.sleeve button:hover{filter:brightness(1.04)}.sleeve button:focus-visible{outline-offset:-3px}
+.sleeve>:is(button,div){position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;width:100%;padding:7cqi 6cqi 6cqi;border:0;background:none;text-align:center}
+.sleeve>button:hover{filter:brightness(1.04)}.sleeve>button:focus-visible{outline-offset:-3px}
 .sleeve .num{font-size:max(9px,13cqi);color:inherit}.sleeve.falta .num{color:var(--soft)}
 .sleeve .art{grid-row:2;padding:2cqi 0}.sleeve.falta .art{opacity:.28}
 .sleeve strong{font-size:max(8px,10.5cqi);line-height:1.1;overflow-wrap:break-word;hyphens:auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sleeve.falta strong{color:var(--soft);font-weight:600}
-.sleeve.has-card button{padding:0;display:block}
+.sleeve.has-card>:is(button,div){padding:0;display:block}
 .card-img{display:block;width:100%;height:100%;object-fit:cover;border-radius:4.5cqi}
 /* Funda de plástico: un brillo suave por encima de la carta. */
 .sleeve.has-card::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(125deg,#fff3 0,#fff0 35%,#fff0 70%,#fff1 100%);box-shadow:inset 0 0 0 1px #ffffff30;border-radius:inherit}
@@ -172,6 +172,46 @@ display:grid;grid-template-rows:auto auto;gap:8px;padding:14px 14px 8px;backgrou
 .turn input{width:min(420px,40vw);min-height:0;padding:0;border:0;background:none;accent-color:var(--brand)}
 :root .turn input{accent-color:light-dark(var(--brand),#b07bbd)}
 .turn span{min-width:10.5em;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* ---------- Seleccionar varias ---------- */
+.pick-toggle{font-weight:650}.chips .pick-toggle[aria-pressed=true]{background:var(--gold);color:var(--on);border-color:var(--gold)}
+.pocket.chosen{outline:3px solid var(--link);outline-offset:2px}
+.tick{position:absolute;top:8px;right:8px;z-index:3;width:24px;height:24px;border-radius:50%;background:var(--sheet);box-shadow:inset 0 0 0 2px var(--soft);pointer-events:none}
+.chosen .tick{background:var(--link);box-shadow:none}
+.chosen .tick::after{content:'';position:absolute;left:8px;top:4px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.pick-bar{position:fixed;left:50%;bottom:20px;z-index:4;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;
+width:min(860px,calc(100vw - 24px));padding:10px 14px;border-radius:14px;background:var(--sheet);box-shadow:0 0 0 1px var(--line),0 14px 40px -10px #2415285c;animation:toast-in .3s cubic-bezier(.2,.9,.3,1.15)}
+.pick-bar p{margin:0;font-weight:600}.pick-bar .ghost{min-height:40px;padding:.3rem .8rem}
+.pick-actions{display:flex;gap:6px;flex-wrap:wrap}
+.pick-actions button{min-height:40px;padding:.3rem .85rem;border-radius:8px;border:1px solid var(--line);background:none;font-weight:650}
+.pick-actions .mark-definitiva{background:var(--gold);color:var(--on);border-color:var(--gold)}.pick-actions .mark-mejorable{background:var(--green);color:var(--on);border-color:var(--green)}
+.album:has(.pick-bar){padding-bottom:180px}
+
+/* ---------- Historial ----------
+   Colores validados contra el fondo claro y el oscuro (contraste ≥ 3:1 y distinguibles con daltonismo). */
+.history{grid-column:1/-1;--s-got:light-dark(#7b4587,#b07bbd);--s-fin:light-dark(#a87510,#c08d1c)}
+.history h2{margin-bottom:6px}
+.legend{display:flex;gap:18px;margin:0 0 8px;font-size:.9rem;color:var(--soft)}
+.legend li::before{content:'';display:inline-block;width:14px;height:3px;border-radius:2px;margin-inline-end:6px;vertical-align:middle;background:var(--s-got)}.legend .fin::before{background:var(--s-fin)}
+.chart{position:relative;width:100%}.chart svg{display:block;overflow:visible;touch-action:pan-y}
+.chart .grid line{stroke:var(--line);stroke-width:1}.chart .grid text,.chart .axis{fill:var(--soft);font-size:12px;font-variant-numeric:tabular-nums}
+.chart .line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;animation:draw 1s cubic-bezier(.3,.7,.2,1) both}
+.chart .line.got{stroke:var(--s-got)}.chart .line.fin{stroke:var(--s-fin);animation-delay:.15s}
+.chart .area.got{fill:var(--s-got);opacity:.08}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.chart .end{fill:var(--ink);font-size:13px;font-weight:650}
+.chart .dot{stroke:var(--bg);stroke-width:2}.chart .dot.got{fill:var(--s-got)}.chart .dot.fin{fill:var(--s-fin)}
+.chart .cross line{stroke:var(--soft);stroke-width:1;stroke-dasharray:3 3}
+.tip{position:absolute;top:0;width:160px;display:grid;gap:2px;padding:8px 10px;border-radius:8px;background:var(--sheet);box-shadow:0 0 0 1px var(--line),0 8px 20px -8px #24152844;font-size:.85rem;pointer-events:none}
+.tip span::before{content:'';display:inline-block;width:10px;height:3px;border-radius:2px;margin-inline-end:6px;vertical-align:middle;background:var(--s-got)}.tip .fin::before{background:var(--s-fin)}
+.as-table{margin-top:10px}.as-table summary{cursor:pointer;color:var(--link);font-weight:600;padding:.4rem 0}.as-table table{margin-top:8px;max-width:520px}
+
+/* ---------- Compartir ---------- */
+.share{display:grid;gap:10px;margin-top:12px}.share input{font-size:.92rem}
+.share-actions{display:flex;flex-wrap:wrap;gap:8px}.share-actions a.ghost{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+.shared-notice{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px}.shared-notice a{font-weight:600}
+.hunt-list span.state{display:grid;place-content:center;font-weight:650;font-size:.92rem}
+.button.primary,a.primary{text-decoration:none;display:inline-flex;align-items:center}
 
 /* ---------- Logo ----------
    Seis fundas; la que está por llenar es la invitación a seguir la colección. */
@@ -219,7 +259,7 @@ background:radial-gradient(circle at var(--mx,50%) var(--my,50%),#ffffffd0,#fff0
 .viewer-actions{display:flex;flex-wrap:wrap;gap:8px}
 .viewer .ghost{color:inherit;border-color:#ffffff40;display:inline-flex;align-items:center;text-decoration:none;min-height:42px;padding:.4rem 1rem}
 .viewer .ghost[aria-pressed=true]{background:#f8eefa;color:#43214a;border-color:#f8eefa}
-.binder-gallery{white-space:nowrap;min-height:44px}
+.binder-gallery,.binder-snap{white-space:nowrap;min-height:44px}.binder-tools .ok{grid-column:1/-1;margin:0}
 
 /* ---------- Hover (solo con ratón) ----------
    Al pasar por encima, la carta asoma un poco, como si la sacaras de la funda. */
@@ -246,7 +286,7 @@ background:radial-gradient(circle at var(--mx,50%) var(--my,50%),#ffffffd0,#fff0
    El resto solo responde a lo que haces: abrir la ficha, cambiar de pestaña, pasar página. */
 .pocket>.face,.pocket>.state{position:relative;z-index:1}
 .pocket::after,.sleeve::before{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;clip-path:inset(0 0 100% 0)}
-.sleeve>button{z-index:1}
+.sleeve>:is(button,div){z-index:1}
 .from-falta::after,.sleeve.from-falta::before{background:light-dark(#e9e2eb,#221a25)}
 .sleeve.from-falta::before{background:light-dark(#efe9f1,#2b2130)}
 .from-mejorable::after,.sleeve.from-mejorable::before{background:var(--green)}
@@ -256,7 +296,7 @@ background:radial-gradient(circle at var(--mx,50%) var(--my,50%),#ffffffd0,#fff0
 .to-mejorable .art,.to-definitiva .art,.to-mejorable .card-img,.to-definitiva .card-img{animation:slide-in .55s cubic-bezier(.2,.8,.2,1) both}
 @keyframes slide-in{from{transform:translateY(22%);opacity:.3}}
 /* Un destello dorado cuando la carta pasa a definitiva. */
-.pocket.to-definitiva>.face,.sleeve.to-definitiva>button{background:linear-gradient(110deg,#fff0 30%,#ffffffb0 50%,#fff0 70%) no-repeat -150% 0/60% 100%;animation:glint .75s .4s ease-out both}
+.pocket.to-definitiva>.face,.sleeve.to-definitiva>:is(button,div){background:linear-gradient(110deg,#fff0 30%,#ffffffb0 50%,#fff0 70%) no-repeat -150% 0/60% 100%;animation:glint .75s .4s ease-out both}
 @keyframes glint{to{background-position:250% 0}}
 
 /* Bienvenida: las fundas de muestra aparecen y se llenan una tras otra. */
@@ -325,8 +365,11 @@ padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -1px 0 #0003}
 .bar nav a{display:grid;justify-items:center;gap:2px;padding:7px 2px 6px;min-height:56px;font-size:.72rem;line-height:1.1;text-align:center;opacity:.78}
 .bar nav a[aria-current]{opacity:1;box-shadow:inset 0 3px var(--gold)}
 .bar nav svg{display:block}
+.bar nav.shared-nav{grid-template-columns:repeat(2,1fr)}.shared-nav a{min-height:52px;font-size:.85rem}
 .album,.binder,.progress,.hunt,.settings,.legal,.solo{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .toast-zone{bottom:calc(70px + env(safe-area-inset-bottom))}
+.pick-bar{bottom:calc(66px + env(safe-area-inset-bottom));padding:8px 10px;gap:6px 8px}.pick-actions button{padding:.3rem .6rem;font-size:.9rem}
+.album:has(.pick-bar){padding-bottom:calc(240px + env(safe-area-inset-bottom))}
 .notice{font-size:.82rem;padding-block:.4rem}
 .hunt,.progress,.settings,.legal,.solo{padding-top:20px}
 .hunt .filters{grid-template-columns:1fr 1fr}.hunt .filters input{grid-column:1/-1}

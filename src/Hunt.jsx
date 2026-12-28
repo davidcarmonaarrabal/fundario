@@ -6,6 +6,7 @@ import { matches, subtitle } from './Album.jsx'
 const VIEWS = [['both', 'hunt.both'], ['falta', 'view.falta'], ['mejorable', 'view.mejorable']]
 
 // Pendientes: solo lo que falta o se puede mejorar, en una lista compacta para llevar a la tienda.
+// Sin onOpen ni onCycle (colección compartida) la lista es de solo lectura.
 export default function Hunt({ slots, cards, onOpen, onCycle }) {
   const [q, setQ] = useState('')
   const [gen, setGen] = useState(0)
@@ -23,7 +24,7 @@ export default function Hunt({ slots, cards, onOpen, onCycle }) {
   return (
     <div className="hunt">
       <h1>{t('hunt.title')}</h1>
-      <p className="soft">{t('hunt.lead')}</p>
+      <p className="soft">{t(onCycle ? 'hunt.lead' : 'hunt.leadShared')}</p>
       <div className="filters">
         <input id="buscar-pendientes" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('album.search')} aria-label={t('album.search')} />
         <select id="gen-pendientes" value={gen} onChange={(e) => setGen(Number(e.target.value))} aria-label={t('hunt.genLabel')}>
@@ -47,14 +48,16 @@ export default function Hunt({ slots, cards, onOpen, onCycle }) {
             const sub = subtitle(s, card, cards), img = artOf(pickItem(s, cards), card)
             return (
               <li key={s.id} className={st}>
-                <button className="row" onClick={() => onOpen(s.id)} aria-label={t('album.open', { name })}>
+                <Row className="row" onClick={onOpen && (() => onOpen(s.id))} aria-label={onOpen ? t('album.open', { name }) : undefined}>
                   <span className="thumb">{img && <img src={img} alt="" width="48" height="48" loading="lazy" decoding="async" crossOrigin={card?.tcg_image ? 'anonymous' : undefined} />}</span>
                   <span className="num">{String(s.num).padStart(4, '0')}</span>
                   <span className="who"><strong>{name}</strong>
                     <small>{[sub !== card?.set_name && sub, now && t('hunt.current', { what: now })].filter(Boolean).join(' · ')}</small>
                   </span>
-                </button>
-                <button className="state" onClick={() => onCycle(s)} aria-label={t('album.cycle', { name, state: t(`state.${st}`) })}>{t(`state.${st}`)}</button>
+                </Row>
+                {onCycle
+                  ? <button className="state" onClick={() => onCycle(s)} aria-label={t('album.cycle', { name, state: t(`state.${st}`) })}>{t(`state.${st}`)}</button>
+                  : <span className="state">{t(`state.${st}`)}</span>}
               </li>
             )
           })}
@@ -63,3 +66,5 @@ export default function Hunt({ slots, cards, onOpen, onCycle }) {
     </div>
   )
 }
+
+const Row = ({ onClick, ...p }) => (onClick ? <button onClick={onClick} {...p} /> : <div {...p} />)

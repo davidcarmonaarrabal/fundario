@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { exportFile, readFile } from './excel.js'
-import { DEMO, explain, forget, sb } from './store.js'
+import { DEMO, createShare, deleteShare, explain, forget, getShare, sb, shareUrl } from './store.js'
 import { OPTIONS } from './model.js'
 import { LANGS, t } from './i18n.js'
 
@@ -80,6 +80,7 @@ export default function Settings({ user, cards, save, say, go, leave, canEdit, p
           </div>
         )}
       </section>
+      <Share canEdit={canEdit} say={say} />
       <section>
         <h2>{t('set.export')}</h2>
         <p>{t('set.exportLead')}</p>
@@ -120,3 +121,44 @@ export const LegalLinks = ({ go }) => (
     {[['/privacidad', 'legal.privacy'], ['/condiciones', 'legal.terms']].map(([p, k]) => <a key={p} href={p} onClick={(e) => { e.preventDefault(); go(p) }}>{t(k)}</a>)}
   </p>
 )
+
+// Compartir: crea un enlace de solo lectura, lo copia o lo comparte, y permite dejar de compartir.
+function Share({ canEdit, say }) {
+  const [token, setToken] = useState(undefined) // undefined: cargando; null: sin enlace
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    if (DEMO) return
+    getShare().then(setToken, () => setFailed(true))
+  }, [])
+  const run = async (job) => {
+    setBusy(true)
+    try { await job() } catch (e) { say(t('share.fail', { why: explain(e) })) }
+    setBusy(false)
+  }
+  const url = token && shareUrl(token)
+  const copy = async () => {
+    if (navigator.share) { try { await navigator.share({ title: 'Fundario', text: t('share.text'), url }); return } catch (e) { if (e?.name === 'AbortError') return } }
+    try { await navigator.clipboard.writeText(url); say(t('share.copied')) } catch { say(t('share.copyFail')) }
+  }
+  return (
+    <section>
+      <h2>{t('share.title')}</h2>
+      <p>{t('share.lead')}</p>
+      {DEMO ? <p className="soft">{t('share.demo')}</p>
+        : failed ? <p className="error">{t('share.schema')}</p>
+        : token === undefined ? <p className="soft">{t('busy')}</p>
+        : token ? (
+          <div className="share">
+            <input readOnly value={url} aria-label={t('share.link')} onFocus={(e) => e.target.select()} />
+            <div className="share-actions">
+              <button className="primary" onClick={copy}>{navigator.share ? t('share.send') : t('share.copy')}</button>
+              <a className="ghost" href={url} target="_blank" rel="noreferrer">{t('share.open')}</a>
+              <button className="ghost" disabled={busy || !canEdit} onClick={() => run(async () => { await deleteShare(); setToken(null); say(t('share.stopped')) })}>{t('share.stop')}</button>
+            </div>
+          </div>
+        )
+        : <button className="primary" disabled={busy || !canEdit} onClick={() => run(async () => setToken(await createShare()))}>{t('share.create')}</button>}
+    </section>
+  )
+}

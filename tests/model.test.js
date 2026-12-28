@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { ITEMS, artOf, binderPages, binderSize, cleanCard, slotsFor, tally } from '../src/model.js'
+import { ITEMS, artOf, binderPages, binderSize, cleanCard, history, slotsFor, stamp, tally } from '../src/model.js'
 
 const ids = (slots) => slots.flatMap((s) => s.items.map((i) => i.id))
 const slotOf = (slots, num) => slots.filter((s) => s.num === num)
@@ -95,4 +95,29 @@ test('carpeta: con genBreak cada generación empieza en página nueva', () => {
 test('carpeta: formatos', () => {
   assert.deepEqual(binderSize('4x2'), { cols: 4, rows: 2, per: 8 })
   assert.deepEqual(binderSize('raro'), { cols: 3, rows: 3, per: 9 }, 'un valor desconocido usa 3×3')
+})
+
+test('historial: fechas al cambiar de estado', () => {
+  const nueva = stamp(undefined, cleanCard({ item_id: '0001-bulbasaur', obtained: true }))
+  assert.ok(nueva.obtained_at, 'al conseguirla se pone la fecha')
+  assert.equal(nueva.final_at, null)
+  const definitiva = stamp(nueva, cleanCard({ ...nueva, final: true, obtained_at: '2001-01-01' }))
+  assert.equal(definitiva.obtained_at, nueva.obtained_at, 'si ya la tenías, se queda su fecha')
+  assert.ok(definitiva.final_at)
+  assert.equal(stamp(definitiva, cleanCard({ item_id: '0001-bulbasaur' })).obtained_at, null, 'si falta, sin fecha')
+  assert.equal(cleanCard({ item_id: 'x', obtained: true, obtained_at: '3000-01-01' }).obtained_at, null, 'una fecha futura no vale')
+})
+
+test('historial: acumulado por mes', () => {
+  const slots = slotsFor({})
+  const cards = {
+    '0001-bulbasaur': cleanCard({ item_id: '0001-bulbasaur', obtained: true, final: true, obtained_at: '2026-10-05T10:00:00Z', final_at: '2026-12-01T10:00:00Z' }),
+    '0004-charmander': cleanCard({ item_id: '0004-charmander', obtained: true, obtained_at: '2026-11-20T10:00:00Z' }),
+    '0007-squirtle': cleanCard({ item_id: '0007-squirtle', obtained: true }),
+  }
+  const h = history(slots, cards, new Date('2026-12-28'))
+  assert.deepEqual(h.months, ['2026-10', '2026-11', '2026-12'])
+  assert.deepEqual(h.got, [1, 2, 2])
+  assert.deepEqual(h.fin, [0, 0, 1])
+  assert.equal(h.undated, 1, 'las que no tienen fecha van aparte')
 })

@@ -1,17 +1,31 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DEMO, sb, accountPrefs, cached, explain, forget, keep, lastUser, loadCards, localPrefs, saveCards, savePrefs } from './store.js'
-import { cleanCard, emptyCard, hasData, nextState, pickItem, slotsFor, stateOf, withState } from './model.js'
+import { cleanCard, emptyCard, hasData, nextState, pickItem, slotsFor, stamp, stateOf, withState } from './model.js'
 import { nameOf, setLang, t } from './i18n.js'
-import Auth, { NewPassword } from './Auth.jsx'
 import Album from './Album.jsx'
-import Binder from './Binder.jsx'
-import Hunt from './Hunt.jsx'
-import Progress from './Progress.jsx'
-import Settings from './Settings.jsx'
-import Card from './Card.jsx'
-import Legal from './Legal.jsx'
 import { withTransition } from './motion.js'
 import Logo from './Logo.jsx'
+
+// Cada pantalla se descarga cuando hace falta; el álbum, que es la primera, va en el archivo principal.
+// Con la app ya abierta, el resto se descarga en segundo plano para que cambiar de pestaña sea inmediato.
+const PARTS = {
+  auth: () => import('./Auth.jsx'), binder: () => import('./Binder.jsx'), hunt: () => import('./Hunt.jsx'),
+  progress: () => import('./Progress.jsx'), settings: () => import('./Settings.jsx'), card: () => import('./Card.jsx'),
+  legal: () => import('./Legal.jsx'), shared: () => import('./Shared.jsx'),
+}
+const Auth = lazy(PARTS.auth)
+const NewPassword = lazy(() => PARTS.auth().then((m) => ({ default: m.NewPassword })))
+const Binder = lazy(PARTS.binder)
+const Hunt = lazy(PARTS.hunt)
+const Progress = lazy(PARTS.progress)
+const Settings = lazy(PARTS.settings)
+const Card = lazy(PARTS.card)
+const Legal = lazy(PARTS.legal)
+const Shared = lazy(PARTS.shared)
+// Enlace de colección compartida: /c/<código>
+const SHARED = /^\/c\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i
+const preload = () => Object.values(PARTS).forEach((f) => f().catch(() => {}))
+const Opening = () => <div className="loading" role="status"><Logo className="loader" /><p>{t('opening')}</p></div>
 
 // Iconos de la barra de abajo en el móvil.
 const ICONS = {
@@ -80,10 +94,12 @@ export default function App() {
     try { await savePrefs(next, user); return true } catch { return false }
   }, [prefs, user])
 
-  if (LEGAL.includes(path)) return <Legal page={path} go={go} />
-  if (user === undefined) return <div className="loading" role="status"><Logo className="loader" /><p>{t('opening')}</p></div>
-  if (recovering) return <NewPassword done={() => setRecovering(false)} />
-  if (!user) return <Auth go={go} prefs={prefs} changePrefs={changePrefs} demo={() => { keep(DEMO_USER, cached('demo')); setUser(DEMO_USER) }} />
+  const shared = path.match(SHARED)
+  if (shared) return <Suspense fallback={<Opening />}><Shared token={shared[1].toLowerCase()} go={go} /></Suspense>
+  if (LEGAL.includes(path)) return <Suspense fallback={<Opening />}><Legal page={path} go={go} /></Suspense>
+  if (user === undefined) return <Opening />
+  if (recovering) return <Suspense fallback={<Opening />}><NewPassword done={() => setRecovering(false)} /></Suspense>
+  if (!user) return <Suspense fallback={<Opening />}><Auth go={go} prefs={prefs} changePrefs={changePrefs} demo={() => { keep(DEMO_USER, cached('demo')); setUser(DEMO_USER) }} /></Suspense>
   return <Home key={user.id} user={user} path={OLD[path] || path} go={go} prefs={prefs} changePrefs={changePrefs}
     leave={() => { forget(user.id); setUser(null); go('/') }} />
 }
@@ -108,6 +124,10 @@ function Home({ user, path, go, prefs, changePrefs, leave }) {
   }, [user, put])
 
   useEffect(() => {
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1200))
+    idle(preload)
+  }, [])
+  useEffect(() => {
     load()
     const off = () => !DEMO && setStatus('offline')
     addEventListener('online', load)
@@ -118,7 +138,7 @@ function Home({ user, path, go, prefs, changePrefs, leave }) {
   const canEdit = status === 'ready'
   const save = useCallback(async (list) => {
     if (!canEdit) { say(t(status === 'offline' ? 'say.offline' : 'say.loading')); return false }
-    const clean = list.map(cleanCard)
+    const clean = list.map((c) => cleanCard(stamp(now.current[c.item_id], cleanCard(c))))
     put({ ...now.current, ...Object.fromEntries(clean.map((c) => [c.item_id, c])) })
     try { await saveCards(user.id, clean); return true } catch (e) {
       say(t('say.notSaved', { why: explain(e) }))
@@ -135,6 +155,16 @@ function Home({ user, path, go, prefs, changePrefs, leave }) {
     const name = slot.species || nameOf(item)
     if (canEdit) say(t('say.state', { name, state: t(`state.${s}`) }), () => { setToast(null); save([before]) })
     save([{ ...before, ...withState(s) }])
+  }, [save, say, canEdit])
+
+  // Varias casillas a la vez: mismo estado (o marcar que hay que cambiarles la funda), con deshacer.
+  const bulk = useCallback((list, patch) => {
+    if (!list.length) return
+    const before = list.map((slot) => { const id = pickItem(slot, now.current).id; return now.current[id] || emptyCard(id) })
+    const after = before.map((c) => ({ ...c, ...(patch.state ? withState(patch.state) : { change_sleeve: true }) }))
+    const what = patch.state ? t(`state.${patch.state}`) : t('flag.sleeve')
+    if (canEdit) say(t('say.bulk', { n: list.length, what }), () => { setToast(null); save(before) })
+    save(after)
   }, [save, say, canEdit])
 
   const page = TABS.some(([p]) => p === path) ? path : '/'
@@ -159,14 +189,16 @@ function Home({ user, path, go, prefs, changePrefs, leave }) {
       {DEMO && <p className="notice">{t('notice.demo')}</p>}
       {status === 'offline' && <p className="notice" role="status">{t('notice.offline')}</p>}
       <main>
-        {page === '/' && <Album slots={slots} cards={cards} lang={prefs.lang} onOpen={setOpen} onCycle={cycle} />}
+        <Suspense fallback={null}>
+        {page === '/' && <Album slots={slots} cards={cards} lang={prefs.lang} onOpen={setOpen} onCycle={cycle} onBulk={bulk} />}
         {page === '/carpeta' && <Binder slots={slots} cards={cards} prefs={prefs} changePrefs={changePrefs} onOpen={setOpen} />}
         {page === '/pendientes' && <Hunt slots={slots} cards={cards} lang={prefs.lang} onOpen={setOpen} onCycle={cycle} />}
         {page === '/estadisticas' && <Progress slots={slots} cards={cards} prefs={prefs} />}
         {page === '/ajustes' && <Settings user={user} cards={cards} save={save} say={say} go={go} leave={leave} canEdit={canEdit}
           prefs={prefs} changePrefs={changePrefs} />}
+        </Suspense>
       </main>
-      {slot && <Card key={open} slot={slot} cards={cards} close={() => setOpen((o) => (o === open ? null : o))} save={saveCard} canEdit={canEdit} />}
+      <Suspense fallback={null}>{slot && <Card key={open} slot={slot} cards={cards} close={() => setOpen((o) => (o === open ? null : o))} save={saveCard} canEdit={canEdit} />}</Suspense>
       <div className="toast-zone" role="status">
         {toast && <div className="toast"><span>{toast.text}</span>{toast.undo && <button onClick={toast.undo}>{t('undo')}</button>}</div>}
       </div>

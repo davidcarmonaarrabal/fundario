@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { GENS, OPTIONS, TEXT, slotCard, slotState, tally } from './model.js'
 import { formName, t } from './i18n.js'
 import { Meter } from './Album.jsx'
+import History from './History.jsx'
 
 const pct = (n, total) => `${total ? Math.round((n / total) * 100) : 0} %`
 
@@ -54,6 +55,7 @@ export default function Progress({ slots, cards, prefs }) {
         </dl>
         <p className="soft">{on.length ? t('stats.counting', { list: on.join(', ') }) : t('stats.onlyBase')}</p>
       </section>
+      <History slots={slots} cards={cards} />
       <section><h2>{t('stats.byGen')}</h2><Table head={t('stats.gen')} rows={data.gens} total={all} /></section>
       <section><h2>{t('stats.byForm')}</h2><Table head={t('stats.form')} rows={data.forms} /></section>
       <section><h2>{t('stats.byLang')}</h2><Ranking rows={data.langs} empty={t('stats.langEmpty')} /></section>

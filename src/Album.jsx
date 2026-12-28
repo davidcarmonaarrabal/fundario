@@ -1,5 +1,5 @@
-import { memo, useDeferredValue, useMemo, useState } from 'react'
-import { GENS, artOf, norm, pickItem, slotCard, slotState, tally } from './model.js'
+import { memo, useCallback, useDeferredValue, useMemo, useState } from 'react'
+import { GENS, STATES, artOf, norm, pickItem, slotCard, slotState, tally } from './model.js'
 import { formName, nameOf, slotName, t } from './i18n.js'
 import { useSleeved } from './motion.js'
 
@@ -39,13 +39,16 @@ function byField(slots, cards, field) {
   return list
 }
 
-export default function Album({ slots, cards, lang, onOpen, onCycle }) {
+export default function Album({ slots, cards, lang, onOpen, onCycle, onBulk }) {
   const [q, setQ] = useState('')
   const [by, setBy] = useState('gen')
   const [gen, setGen] = useState(1)
   const [pick, setPick] = useState('')
   const [view, setView] = useState('todas')
   const [form, setForm] = useState('')
+  // Selección de varias cartas para marcarlas de una vez (por ejemplo, al comprar un lote).
+  const [picked, setPicked] = useState(null) // null: sin seleccionar; Set de casillas: seleccionando
+  const toggle = useCallback((id) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n }), [])
   const query = useDeferredValue(q.trim())
   const forms = useMemo(() => [...new Set(slots.map((s) => s.form))], [slots])
 
@@ -64,6 +67,8 @@ export default function Album({ slots, cards, lang, onOpen, onCycle }) {
   const count = groups.reduce((a, [, , l]) => a + l.length, 0)
   const owned = by === 'gen' ? null : side.slice(1).reduce((a, [, , l]) => a + l.length, 0)
 
+  const shownSlots = groups.flatMap(([, , l]) => l)
+  const apply = (patch) => { onBulk(slots.filter((s) => picked.has(s.id)), patch); setPicked(null) }
   const choose = (k) => { if (by === 'gen') setGen(k); else setPick(k); setQ('') }
   return (
     <div className="album">
@@ -91,6 +96,7 @@ export default function Album({ slots, cards, lang, onOpen, onCycle }) {
             {GROUPINGS.map((g) => <button key={g} aria-pressed={by === g} onClick={() => { setBy(g); setPick(''); if (g !== 'gen' && view === 'falta') setView('todas') }}>{t(`by.${g}`)}</button>)}
           </div>
           <div className="chips" role="group" aria-label={t('album.stateLabel')}>
+            <button className="pick-toggle" aria-pressed={!!picked} onClick={() => setPicked((p) => (p ? null : new Set()))}>{t('album.pick')}</button>
             {VIEWS.filter((v) => by === 'gen' || v !== 'falta').map((v) => <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{t(`view.${v}`)}</button>)}
           </div>
         </div>
@@ -101,7 +107,7 @@ export default function Album({ slots, cards, lang, onOpen, onCycle }) {
               {list.map((s) => {
                 const card = slotCard(s, cards)
                 return <Pocket key={s.id} slot={s} state={slotState(s, cards)} sub={subtitle(s, card, cards)} sleeve={isView('funda', s, cards)} img={artOf(pickItem(s, cards), card)} real={!!card?.tcg_image}
-                  lang={lang} onOpen={onOpen} onCycle={onCycle} />
+                  lang={lang} onOpen={picked ? toggle : onOpen} onCycle={onCycle} picking={!!picked} chosen={!!picked?.has(s.id)} />
               })}
             </ul>
           </section>
@@ -113,6 +119,17 @@ export default function Album({ slots, cards, lang, onOpen, onCycle }) {
           </div>
         )}
       </section>
+      {picked && (
+        <div className="pick-bar" role="region" aria-label={t('album.pickBar')}>
+          <p aria-live="polite"><b>{picked.size}</b> {picked.size === 1 ? t('album.pickedOne') : t('album.picked')}</p>
+          <button className="ghost" onClick={() => setPicked((p) => new Set([...p, ...shownSlots.map((s) => s.id)]))}>{t('album.pickAll', { n: shownSlots.length })}</button>
+          <div className="pick-actions" role="group" aria-label={t('album.markAs')}>
+            {STATES.map((s) => <button key={s} className={`mark-${s}`} disabled={!picked.size} onClick={() => apply({ state: s })}>{t(`state.${s}`)}</button>)}
+            <button className="mark-sleeve" disabled={!picked.size} onClick={() => apply({ change_sleeve: true })}>{t('flag.sleeve')}</button>
+          </div>
+          <button className="ghost" onClick={() => setPicked(null)}>{t('cancel')}</button>
+        </div>
+      )}
     </div>
   )
 }
@@ -131,17 +148,18 @@ export const subtitle = (slot, card, cards) => {
   return slot.form !== 'Normal' ? formName(slot.form) : ''
 }
 
-const Pocket = memo(function Pocket({ slot, state, sub, sleeve, img, real, onOpen, onCycle }) {
+const Pocket = memo(function Pocket({ slot, state, sub, sleeve, img, real, onOpen, onCycle, picking, chosen }) {
   const name = slotName(slot), label = t(`state.${state}`), fx = useSleeved(state)
   return (
-    <li className={`pocket ${state}${fx}`}>
-      <button className="face" onClick={() => onOpen(slot.id)} aria-label={t('album.open', { name })}>
+    <li className={`pocket ${state}${fx}${chosen ? ' chosen' : ''}`}>
+      <button className="face" onClick={() => onOpen(slot.id)} aria-label={picking ? t('album.pickOne', { name }) : t('album.open', { name })} aria-pressed={picking ? chosen : undefined}>
         <span className="num">{String(slot.num).padStart(4, '0')}</span>
         {img && <img className={real ? 'art real' : 'art'} src={img} alt="" width="160" height="160" loading="lazy" decoding="async" crossOrigin={real ? 'anonymous' : undefined} />}
         <strong>{name}</strong>
         <span className="set">{sub}</span>
       </button>
-      <button className="state" onClick={() => onCycle(slot)} aria-label={t('album.cycle', { name, state: label })}>{label}</button>
+      {picking && <span className="tick" aria-hidden="true" />}
+      <button className="state" disabled={picking} onClick={() => onCycle(slot)} aria-label={t('album.cycle', { name, state: label })}>{label}</button>
       {sleeve && <span className="flag">{t('flag.sleeve')}</span>}
     </li>
   )
