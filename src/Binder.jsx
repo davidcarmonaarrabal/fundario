@@ -3,6 +3,7 @@ import { BINDERS, GENS, binderPages, binderSize, imageOf, pickItem, stateOf } fr
 import { cardImage } from './tcgdex.js'
 import { slotName, t } from './i18n.js'
 import { matches } from './Album.jsx'
+import { useSleeved } from './motion.js'
 
 const AT = 'fundario:carpeta-pagina'
 const remembered = () => { try { return Number(sessionStorage.getItem(AT)) || 0 } catch { return 0 } }
@@ -28,6 +29,7 @@ export default function Binder({ slots, cards, prefs, changePrefs, onOpen }) {
   const [at, setAt] = useState(remembered)
   const [q, setQ] = useState('')
   const [miss, setMiss] = useState('')
+  const [dir, setDir] = useState('jump') // hacia dónde se pasa la página, para la animación
   const last = pages.length - 1
   const page = Math.min(at, last)
 
@@ -35,9 +37,9 @@ export default function Binder({ slots, cards, prefs, changePrefs, onOpen }) {
   // Pliego n: páginas 2n-1 y 2n.
   const spread = Math.floor((page + 1) / 2)
   const shown = wide ? [2 * spread - 1, 2 * spread] : [page]
-  const go = (n) => { const p = Math.max(0, Math.min(last, n)); setAt(p); remember(p) }
+  const go = (n, d = 'jump') => { const p = Math.max(0, Math.min(last, n)); setDir(d); setAt(p); remember(p) }
   const firstOf = (sp) => (sp <= 0 ? 0 : 2 * sp - 1)
-  const step = (d) => go(wide ? firstOf(spread + d) : page + d)
+  const step = (d) => go(wide ? firstOf(spread + d) : page + d, d > 0 ? 'next' : 'prev')
   const atStart = wide ? spread === 0 : page === 0
   const atEnd = wide ? 2 * spread >= last : page === last
 
@@ -114,7 +116,7 @@ export default function Binder({ slots, cards, prefs, changePrefs, onOpen }) {
         {miss && <p className="error" role="alert">{miss}</p>}
       </div>
 
-      <div className="spread" style={{ '--cols': cols, '--rows': rows, '--ratio': (cols * 63) / (rows * 88), '--pages': shown.length }}
+      <div className="spread" data-dir={dir} style={{ '--cols': cols, '--rows': rows, '--ratio': (cols * 63) / (rows * 88), '--pages': shown.length }}
         onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { touch.current = null }}>
         {shown.map((p, i) => p < 0 || p > last
           ? <div key={`c${i}`} className="sheet cover" aria-hidden="true"><span>Fundario</span></div>
@@ -153,10 +155,11 @@ function Sheet({ n, slots, cards, onOpen, side }) {
 }
 
 const Sleeve = memo(function Sleeve({ slot, card, item, onOpen }) {
+  const state = stateOf(card), fx = useSleeved(state)
   if (!slot) return <li className="sleeve void" aria-hidden="true" />
-  const state = stateOf(card), name = slotName(slot), real = cardImage(card?.tcg_image), art = imageOf(item)
+  const name = slotName(slot), real = cardImage(card?.tcg_image), art = imageOf(item)
   return (
-    <li className={`sleeve ${state}${real ? ' has-card' : ''}`}>
+    <li className={`sleeve ${state}${real ? ' has-card' : ''}${fx}`}>
       <button onClick={() => onOpen(slot.id)} aria-label={t('binder.open', { name, state: t(`state.${state}`) })} title={name}>
         {real
           ? <img className="card-img" src={real} alt="" loading="lazy" decoding="async" crossOrigin="anonymous" />

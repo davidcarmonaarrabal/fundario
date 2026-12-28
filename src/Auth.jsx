@@ -43,7 +43,7 @@ export default function Auth({ go, demo, prefs, changePrefs }) {
         <p className="logo">Fundario</p>
         <h1>{t('auth.pitchTitle')}</h1>
         <p>{t('auth.pitch')}</p>
-        <ul className="pockets demo" aria-hidden="true">{SAMPLE.map((s, k) => <li key={k} className={`pocket ${s}`} />)}</ul>
+        <ul className="pockets demo" aria-hidden="true">{SAMPLE.map((s, k) => <li key={k} className={`pocket ${s}${s === 'falta' ? '' : ` from-falta to-${s}`}`} style={{ '--k': k }} />)}</ul>
       </section>
       <section className="door">
         <LangPicker prefs={prefs} change={changePrefs} />

@@ -1,6 +1,7 @@
 import { memo, useDeferredValue, useMemo, useState } from 'react'
 import { GENS, artOf, norm, pickItem, slotCard, slotState, tally } from './model.js'
 import { formName, nameOf, slotName, t } from './i18n.js'
+import { useSleeved } from './motion.js'
 
 const VIEWS = ['todas', 'falta', 'mejorable', 'definitiva', 'funda']
 
@@ -131,9 +132,9 @@ export const subtitle = (slot, card, cards) => {
 }
 
 const Pocket = memo(function Pocket({ slot, state, sub, sleeve, img, real, onOpen, onCycle }) {
-  const name = slotName(slot), label = t(`state.${state}`)
+  const name = slotName(slot), label = t(`state.${state}`), fx = useSleeved(state)
   return (
-    <li className={`pocket ${state}`}>
+    <li className={`pocket ${state}${fx}`}>
       <button className="face" onClick={() => onOpen(slot.id)} aria-label={t('album.open', { name })}>
         <span className="num">{String(slot.num).padStart(4, '0')}</span>
         {img && <img className={real ? 'art real' : 'art'} src={img} alt="" width="160" height="160" loading="lazy" decoding="async" crossOrigin={real ? 'anonymous' : undefined} />}

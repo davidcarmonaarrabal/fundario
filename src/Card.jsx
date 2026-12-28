@@ -3,6 +3,7 @@ import options from './options.json' with { type: 'json' }
 import { ITEMS, STATES, TEXT, artOf, emptyCard, pickItem, stateOf, withState } from './model.js'
 import { formName, getLang, nameOf, slotName, t } from './i18n.js'
 import namesJa from './names-ja.json' with { type: 'json' }
+import { reducedMotion } from './motion.js'
 import { SEARCH_LANGS, cardImage, details, search, searchLang } from './tcgdex.js'
 
 const FIELDS = ['set_name', 'number', 'era', 'category', 'language', 'year', 'artist', 'annotation']
@@ -41,7 +42,7 @@ export default function Card({ slot, cards, close, save, canEdit }) {
   }))
 
   return (
-    <dialog ref={ref} onClose={close} aria-labelledby="ficha-titulo">
+    <dialog ref={ref} onClose={() => setTimeout(close, reducedMotion() ? 0 : 200)} aria-labelledby="ficha-titulo">
       <form onSubmit={(e) => { e.preventDefault(); save({ ...c, item_id: id }, many ? from : null); ref.current.close() }}>
         <header className={s}>
           {img && (real

@@ -10,6 +10,7 @@ import Progress from './Progress.jsx'
 import Settings from './Settings.jsx'
 import Card from './Card.jsx'
 import Legal from './Legal.jsx'
+import { withTransition } from './motion.js'
 
 // Iconos de la barra de abajo en el móvil.
 const ICONS = {
@@ -34,8 +35,7 @@ export function usePath() {
   }, [])
   const go = useCallback((p) => {
     if (!PREVIEW) history.pushState(null, '', p)
-    set(p)
-    scrollTo(0, 0)
+    withTransition(() => { set(p); scrollTo(0, 0) })
   }, [])
   return [path, go]
 }
@@ -165,7 +165,7 @@ function Home({ user, path, go, prefs, changePrefs, leave }) {
         {page === '/ajustes' && <Settings user={user} cards={cards} save={save} say={say} go={go} leave={leave} canEdit={canEdit}
           prefs={prefs} changePrefs={changePrefs} />}
       </main>
-      {slot && <Card key={open} slot={slot} cards={cards} close={() => setOpen(null)} save={saveCard} canEdit={canEdit} />}
+      {slot && <Card key={open} slot={slot} cards={cards} close={() => setOpen((o) => (o === open ? null : o))} save={saveCard} canEdit={canEdit} />}
       <div className="toast-zone" role="status">
         {toast && <div className="toast"><span>{toast.text}</span>{toast.undo && <button onClick={toast.undo}>{t('undo')}</button>}</div>}
       </div>
