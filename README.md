@@ -111,3 +111,7 @@ El reparto en páginas está en `binderPages` de `src/model.js`.
 | `src/excel.js` | Importar y exportar Excel |
 | `src/Legal.jsx` | Privacidad y condiciones |
 | `src/app.css` | Colores y diseño |
+
+## Licencia
+
+El código se publica bajo licencia [MIT](LICENSE). Las ilustraciones, los nombres y las marcas de Pokémon pertenecen a sus propietarios y no están cubiertos por ella.
