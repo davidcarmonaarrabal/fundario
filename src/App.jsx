@@ -4,6 +4,7 @@ import { cleanCard, emptyCard, hasData, nextState, pickItem, slotsFor, stateOf, 
 import { nameOf, setLang, t } from './i18n.js'
 import Auth, { NewPassword } from './Auth.jsx'
 import Album from './Album.jsx'
+import Binder from './Binder.jsx'
 import Hunt from './Hunt.jsx'
 import Progress from './Progress.jsx'
 import Settings from './Settings.jsx'
@@ -13,11 +14,12 @@ import Legal from './Legal.jsx'
 // Iconos de la barra de abajo en el móvil.
 const ICONS = {
   '/': <><rect x="4" y="3" width="7" height="8" rx="1.5" /><rect x="13" y="3" width="7" height="8" rx="1.5" /><rect x="4" y="13" width="7" height="8" rx="1.5" /><rect x="13" y="13" width="7" height="8" rx="1.5" /></>,
+  '/carpeta': <><path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14" /></>,
   '/pendientes': <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3.5" /></>,
   '/estadisticas': <path d="M5 20V11M12 20V4M19 20v-6" />,
   '/ajustes': <><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2.2" /><circle cx="8" cy="17" r="2.2" /></>,
 }
-const TABS = [['/', 'tab.album'], ['/pendientes', 'tab.hunt'], ['/estadisticas', 'tab.stats'], ['/ajustes', 'tab.settings']]
+const TABS = [['/', 'tab.album'], ['/carpeta', 'tab.binder'], ['/pendientes', 'tab.hunt'], ['/estadisticas', 'tab.stats'], ['/ajustes', 'tab.settings']]
 const OLD = { '/progreso': '/estadisticas' }
 const LEGAL = ['/privacidad', '/condiciones']
 const DEMO_USER = { id: 'demo', email: 'demo' }
@@ -157,6 +159,7 @@ function Home({ user, path, go, prefs, changePrefs, leave }) {
       {status === 'offline' && <p className="notice" role="status">{t('notice.offline')}</p>}
       <main>
         {page === '/' && <Album slots={slots} cards={cards} lang={prefs.lang} onOpen={setOpen} onCycle={cycle} />}
+        {page === '/carpeta' && <Binder slots={slots} cards={cards} prefs={prefs} changePrefs={changePrefs} onOpen={setOpen} />}
         {page === '/pendientes' && <Hunt slots={slots} cards={cards} lang={prefs.lang} onOpen={setOpen} onCycle={cycle} />}
         {page === '/estadisticas' && <Progress slots={slots} cards={cards} prefs={prefs} />}
         {page === '/ajustes' && <Settings user={user} cards={cards} save={save} say={say} go={go} leave={leave} canEdit={canEdit}

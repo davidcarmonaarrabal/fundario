@@ -83,6 +83,14 @@ Al elegir una se guarda el enlace (`tcg_id` y `tcg_image`), se rellenan set, num
 Si la base de datos se creó antes de esto, vuelve a ejecutar `supabase/schema.sql` para añadir las dos columnas.
 Hasta entonces la app guarda todo lo demás y avisa de que el enlace no se ha guardado.
 
+## Carpeta
+
+La pestaña **Carpeta** muestra el álbum como una carpeta física, página a página. Puedes elegir el formato de página
+(2×2, 3×3, 4×2, 3×4, 4×3 o 4×4, en columnas × filas) y hacer que cada generación empiece en una página nueva.
+Las dos opciones se guardan en la cuenta. En el ordenador se ven dos páginas a la vez, con la primera a la derecha
+como en una carpeta real. Para pasar de página: los botones, la barra, las flechas del teclado o deslizar el dedo.
+El reparto en páginas está en `binderPages` de `src/model.js`.
+
 ## Instalarla en el móvil
 
 - Android (Chrome): menú > **Instalar aplicación**.
@@ -98,6 +106,7 @@ Hasta entonces la app guarda todo lo demás y avisa de que el enlace no se ha gu
 |---|---|
 | `supabase/schema.sql` | Tablas, permisos y catálogo |
 | `src/catalog.json` | Lista de cartas. Si la cambias, añade también la fila en `schema.sql` |
+| `src/Binder.jsx` | Vista de carpeta |
 | `src/store.js` | Sesión, carga y guardado |
 | `src/excel.js` | Importar y exportar Excel |
 | `src/Legal.jsx` | Privacidad y condiciones |

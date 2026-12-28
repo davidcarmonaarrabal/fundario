@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { ITEMS, artOf, cleanCard, slotsFor, tally } from '../src/model.js'
+import { ITEMS, artOf, binderPages, binderSize, cleanCard, slotsFor, tally } from '../src/model.js'
 
 const ids = (slots) => slots.flatMap((s) => s.items.map((i) => i.id))
 const slotOf = (slots, num) => slots.filter((s) => s.num === num)
@@ -71,4 +71,28 @@ test('idioma de búsqueda en TCGdex', async () => {
   // Hay nombre japonés para cada especie del catálogo.
   assert.equal(namesJa.length, Math.max(...ITEMS.map((i) => i.num)))
   assert.equal(namesJa[5 - 1], 'リザード')
+})
+
+test('carpeta: reparte las casillas en páginas llenas', () => {
+  const all = slotsFor({})
+  const pages = binderPages(all, 9)
+  assert.equal(pages.length, Math.ceil(all.length / 9))
+  assert.ok(pages.every((p) => p.length === 9))
+  assert.deepEqual(pages.flat().filter(Boolean), all, 'mismo orden y sin perder ninguna')
+})
+
+test('carpeta: con genBreak cada generación empieza en página nueva', () => {
+  const all = slotsFor({})
+  const pages = binderPages(all, 9, true)
+  assert.deepEqual(pages.flat().filter(Boolean), all)
+  for (const p of pages) {
+    const gens = new Set(p.filter(Boolean).map((s) => s.gen))
+    assert.equal(gens.size, 1, 'una página no mezcla generaciones')
+    assert.ok(p.indexOf(null) === -1 || p.slice(p.indexOf(null)).every((s) => s === null), 'los huecos van al final')
+  }
+})
+
+test('carpeta: formatos', () => {
+  assert.deepEqual(binderSize('4x2'), { cols: 4, rows: 2, per: 8 })
+  assert.deepEqual(binderSize('raro'), { cols: 3, rows: 3, per: 9 }, 'un valor desconocido usa 3×3')
 })

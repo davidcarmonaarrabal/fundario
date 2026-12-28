@@ -87,6 +87,30 @@ export function pickItem(slot, cards) {
 export const slotCard = (slot, cards) => cards[pickItem(slot, cards).id]
 export const slotState = (slot, cards) => stateOf(slotCard(slot, cards))
 
+// Carpeta física: formatos de página como columnas × filas.
+export const BINDERS = ['2x2', '3x3', '4x2', '3x4', '4x3', '4x4']
+export const binderSize = (key) => {
+  const [cols, rows] = (BINDERS.includes(key) ? key : '3x3').split('x').map(Number)
+  return { cols, rows, per: cols * rows }
+}
+
+// Reparte las casillas en páginas. Con genBreak, cada generación empieza en una página nueva
+// y las fundas que sobran al final de la anterior quedan vacías (null).
+export function binderPages(slots, per, genBreak = false) {
+  const pages = []
+  let page = []
+  for (const s of slots) {
+    if (page.length && (page.length === per || (genBreak && s.gen !== page[0].gen))) {
+      while (page.length < per) page.push(null)
+      pages.push(page)
+      page = []
+    }
+    page.push(s)
+  }
+  if (page.length) { while (page.length < per) page.push(null); pages.push(page) }
+  return pages
+}
+
 export function tally(slots, cards) {
   const t = { falta: 0, mejorable: 0, definitiva: 0, total: slots.length }
   for (const s of slots) t[slotState(s, cards)]++

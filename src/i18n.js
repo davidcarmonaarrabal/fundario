@@ -9,7 +9,7 @@ const ES = {
   'opt.gmax': 'Gigamax', 'opt.gmax.help': 'Incluye Eternatus Eternamax.',
   'opt.regional': 'Formas regionales', 'opt.regional.help': 'Alola, Galar, Hisui y Paldea.',
 
-  'tab.album': 'Álbum', 'tab.hunt': 'Pendientes', 'tab.stats': 'Estadísticas', 'tab.settings': 'Ajustes',
+  'tab.album': 'Álbum', 'tab.binder': 'Carpeta', 'tab.hunt': 'Pendientes', 'tab.stats': 'Estadísticas', 'tab.settings': 'Ajustes',
   'nav': 'Secciones', 'opening': 'Abriendo tu álbum…',
   'notice.demo': 'Demo: lo que marques se guarda solo en este navegador.',
   'notice.offline': 'Sin conexión. Ves la última copia guardada y no puedes hacer cambios.',
@@ -25,6 +25,12 @@ const ES = {
   'album.noOwned': 'Aquí aparecerán las cartas que tengas, agrupadas por este dato.',
   'by.gen': 'Generación', 'by.artist': 'Ilustrador', 'by.year': 'Año', 'by.era': 'Era', 'by.set_name': 'Set', 'by.category': 'Categoría', 'by.language': 'Idioma',
   'flag.sleeve': 'Cambiar funda',
+
+  'binder.layout': 'Páginas de', 'binder.size': '{c} columnas por {r} filas ({n} cartas por página)',
+  'binder.find': 'Ir a un Pokémon: nombre o número', 'binder.toGen': 'Ir a una generación', 'binder.genShort': 'Generación…', 'binder.notFound': 'No hay nada con «{q}» en la carpeta.',
+  'binder.genBreak': 'Cada generación empieza en una página nueva', 'binder.pages': 'Páginas', 'binder.page': 'Página',
+  'binder.pageN': 'Página {n}', 'binder.of': 'Página {p} de {n}', 'binder.prev': 'Página anterior', 'binder.next': 'Página siguiente',
+  'binder.open': '{name}: {state}. Abrir la ficha',
 
   'hunt.title': 'Pendientes', 'hunt.lead': 'Lo que te queda por conseguir o mejorar. Toca el estado para cambiarlo.',
   'hunt.both': 'Faltan y mejorables', 'hunt.count': '{n} pendientes', 'hunt.done': 'No te queda nada pendiente con estos filtros.',
@@ -95,7 +101,7 @@ const EN = {
   'opt.gmax': 'Gigantamax', 'opt.gmax.help': 'Includes Eternamax Eternatus.',
   'opt.regional': 'Regional forms', 'opt.regional.help': 'Alola, Galar, Hisui and Paldea.',
 
-  'tab.album': 'Album', 'tab.hunt': 'To find', 'tab.stats': 'Stats', 'tab.settings': 'Settings',
+  'tab.album': 'Album', 'tab.binder': 'Binder', 'tab.hunt': 'To find', 'tab.stats': 'Stats', 'tab.settings': 'Settings',
   'nav': 'Sections', 'opening': 'Opening your album…',
   'notice.demo': 'Demo: what you mark is saved only in this browser.',
   'notice.offline': 'Offline. You see the last saved copy and cannot make changes.',
@@ -111,6 +117,12 @@ const EN = {
   'album.noOwned': 'The cards you own will show up here, grouped by this detail.',
   'by.gen': 'Generation', 'by.artist': 'Illustrator', 'by.year': 'Year', 'by.era': 'Era', 'by.set_name': 'Set', 'by.category': 'Category', 'by.language': 'Language',
   'flag.sleeve': 'Change sleeve',
+
+  'binder.layout': 'Pages of', 'binder.size': '{c} columns by {r} rows ({n} cards per page)',
+  'binder.find': 'Go to a Pokémon: name or number', 'binder.toGen': 'Go to a generation', 'binder.genShort': 'Generation…', 'binder.notFound': 'Nothing matches “{q}” in the binder.',
+  'binder.genBreak': 'Start each generation on a new page', 'binder.pages': 'Pages', 'binder.page': 'Page',
+  'binder.pageN': 'Page {n}', 'binder.of': 'Page {p} of {n}', 'binder.prev': 'Previous page', 'binder.next': 'Next page',
+  'binder.open': '{name}: {state}. Open the card',
 
   'hunt.title': 'To find', 'hunt.lead': 'What you still need to get or upgrade. Tap the status to change it.',
   'hunt.both': 'Missing and upgradable', 'hunt.count': '{n} to go', 'hunt.done': 'Nothing left to find with these filters.',
