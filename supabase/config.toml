@@ -7,3 +7,10 @@ project_id = "fundario"
 # site_url es la web publicada; la lista añade las direcciones locales para seguir probando.
 site_url = "https://fundario.vercel.app"
 additional_redirect_urls = ["https://fundario.vercel.app", "http://localhost:5173", "http://localhost:4173"]
+
+[auth.external.google]
+# Las credenciales salen de secretos/google-oauth.txt y nunca se escriben aquí.
+# Antes del push: GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET como variables de entorno.
+enabled = true
+client_id = "env(GOOGLE_CLIENT_ID)"
+secret = "env(GOOGLE_CLIENT_SECRET)"
