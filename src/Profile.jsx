@@ -123,7 +123,7 @@ function Friends({ friends, reload, say, go, online }) {
 
   useEffect(() => {
     const q = query.trim()
-    if (q.length < 2) { setFound(null); return }
+    if (q.length < 3) { setFound(null); return }
     const id = setTimeout(() => searchProfiles(q).then(setFound, () => setFound([])), 300)
     return () => clearTimeout(id)
   }, [query])

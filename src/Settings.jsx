@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { exportFile, readFile } from './excel.js'
-import { DEMO, createShare, deleteShare, explain, forget, getShare, removeAvatarFile, sb, shareUrl } from './store.js'
+import { DEMO, createShare, deleteShare, explain, forget, getShare, removeAllAvatars, sb, shareUrl } from './store.js'
 import { OPTIONS } from './model.js'
 import { LANGS, t } from './i18n.js'
 
@@ -31,8 +31,8 @@ export default function Settings({ profile, user, cards, save, say, go, leave, c
   const remove = async () => {
     setBusy(true); setError('')
     if (!DEMO) {
-      // La foto está en Storage, fuera de la base de datos: se borra antes que la cuenta.
-      if (profile?.avatar_path) await removeAvatarFile(profile.avatar_path)
+      // Las fotos están en Storage, fuera de la base de datos: se borran antes que la cuenta.
+      if (profile) await removeAllAvatars()
       const { error: x } = await sb.rpc('delete_my_account')
       if (x) { setBusy(false); return say(t('set.deleteFail', { why: explain(x) })) }
       forget(user.id)

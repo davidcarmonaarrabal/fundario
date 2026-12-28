@@ -117,6 +117,21 @@ El bucket de fotos y sus permisos los crea el mismo `schema.sql`. Si Supabase no
 SQL, avisa con un mensaje y hay que crearlos en **Storage > Policies**: cada persona solo puede subir, cambiar y borrar
 archivos dentro de la carpeta con su id.
 
+## Seguridad
+
+- **Base de datos**: cada tabla tiene permisos por fila. Cada persona solo lee y cambia lo suyo; lo que se enseña a otros
+  (enlace compartido, amigos, buscador) sale de funciones que comprueban el permiso y devuelven lo mínimo: nunca notas,
+  anotaciones, correos ni identificadores internos. Las amistades solo se tocan a través de esas funciones, que limitan
+  las solicitudes sin responder (30) y los amigos (500); una solicitud rechazada no se puede repetir.
+  `npm test` lo comprueba todo contra un Postgres de prueba.
+- **Fotos**: solo WebP o JPEG de hasta 512 KB, como mucho 5 por persona y solo en su carpeta.
+- **Nombres**: hay nombres de usuario reservados (`admin`, `soporte`, `fundario...`) y el nombre visible no admite
+  caracteres invisibles ni de los que dan la vuelta al texto.
+- **Web** (`vercel.json`): la política de contenido solo deja cargar código propio y conectar con este proyecto de
+  Supabase y con TCGdex. Si cambias de proyecto de Supabase, cambia también su dirección ahí.
+- **Cuentas** (`supabase/config.toml`): contraseñas de 8 caracteres o más, correo confirmado y, para cambiar la
+  contraseña, haber entrado hace poco.
+
 ## Instalarla en el móvil
 
 - Android (Chrome): menú > **Instalar aplicación**.

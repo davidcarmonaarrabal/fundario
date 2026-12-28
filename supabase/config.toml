@@ -7,6 +7,16 @@ project_id = "fundario"
 # site_url es la web publicada; la lista añade las direcciones locales para seguir probando.
 site_url = "https://fundario.vercel.app"
 additional_redirect_urls = ["https://fundario.vercel.app", "http://localhost:5173", "http://localhost:4173"]
+# Contraseñas de 8 caracteres como mínimo, igual que pide la app (el servidor aceptaba 6).
+minimum_password_length = 8
+
+[auth.email]
+# Hay que confirmar el correo para entrar, y para cambiar la contraseña hay que haber entrado hace poco
+# (si no, se pide un código): así una sesión olvidada abierta no basta para quedarse con la cuenta.
+enable_confirmations = true
+secure_password_change = true
+max_frequency = "1m0s"
+otp_length = 8
 
 [auth.external.google]
 # Las credenciales salen de secretos/google-oauth.txt y nunca se escriben aquí.

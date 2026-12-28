@@ -84,8 +84,11 @@ const ERRORS = [
   [/provider is not enabled|unsupported provider/i, 'err.provider'],
   [/not authorized|sending.*email/i, 'err.mail'],
   [/tcg schema/, 'err.tcgSchema'],
-  [/profiles_username_key|duplicate key/i, 'err.taken'],
-  [/payload too large|exceeded the maximum|mime type/i, 'err.photo'],
+  [/profiles_username_key|profiles_username_reserved|duplicate key/i, 'err.taken'],
+  [/profiles_display_name_clean/, 'err.display'],
+  [/payload too large|exceeded the maximum|mime type|row-level security.*objects|new row violates/i, 'err.photo'],
+  [/friend limit: too many pending/, 'err.pending'],
+  [/friend limit: too many friends/, 'err.friends'],
   [/fetch|network/i, 'err.net'],
 ]
 export const explain = (e) => t(ERRORS.find(([r]) => r.test(e?.message || ''))?.[1] || 'err.other')
@@ -138,9 +141,9 @@ export async function getProfile() {
   return data
 }
 export async function usernameTaken(name) {
-  const { data, error } = await sb.from('profiles').select('username').eq('username', name).maybeSingle()
+  const { data, error } = await sb.rpc('username_available', { p_username: name })
   if (error) throw error
-  return !!data
+  return !data
 }
 // Crea el perfil o lo cambia. Devuelve el perfil guardado.
 export async function saveProfile(had, patch) {
@@ -171,6 +174,18 @@ export async function uploadAvatar(blob, old) {
 export const removeAvatarFile = (path) => storage('object/avatars', {
   method: 'DELETE', body: JSON.stringify({ prefixes: [path] }), headers: { 'Content-Type': 'application/json' },
 }).catch(() => {})
+// Al borrar la cuenta: todas las fotos de su carpeta, no solo la actual.
+export async function removeAllAvatars() {
+  const { data } = await sb.auth.getSession()
+  const uid = data.session?.user.id
+  if (!uid) return
+  const res = await fetch(`${url.replace(/\/$/, '')}/storage/v1/object/list/avatars`, {
+    method: 'POST', headers: { apikey: key, Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prefix: uid, limit: 100 }),
+  }).catch(() => null)
+  const list = res?.ok ? await res.json() : []
+  await Promise.all(list.filter((f) => f.name).map((f) => removeAvatarFile(`${uid}/${f.name}`)))
+}
 export async function removeAvatar(old) {
   const profile = await saveProfile(true, { avatar_path: null })
   if (old) removeAvatarFile(old)
