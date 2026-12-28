@@ -6,3 +6,6 @@ dist-preview
 
 # Contraseñas y claves que no deben subirse nunca
 secretos/
+
+# Archivos locales de la CLI de Supabase
+supabase/.temp/
