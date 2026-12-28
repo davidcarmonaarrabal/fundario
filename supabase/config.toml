@@ -4,6 +4,6 @@ project_id = "fundario"
 
 [auth]
 # Adónde vuelven los enlaces de los correos y el inicio de sesión con Google.
-# Al publicar la web, cambia site_url por su dirección y añádela a la lista.
-site_url = "http://localhost:5173"
-additional_redirect_urls = ["http://localhost:5173", "http://localhost:4173"]
+# site_url es la web publicada; la lista añade las direcciones locales para seguir probando.
+site_url = "https://fundario.vercel.app"
+additional_redirect_urls = ["https://fundario.vercel.app", "http://localhost:5173", "http://localhost:4173"]
