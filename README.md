@@ -102,6 +102,21 @@ El reparto en páginas está en `binderPages` de `src/model.js`. **Guardar image
 
 Estas tres cosas necesitan la versión actual de `supabase/schema.sql` aplicada en la base de datos.
 
+## Perfil y amigos
+
+El botón con tu foto, arriba a la derecha, abre `/perfil`:
+
+- **Nombre de usuario** único (3 a 20 minúsculas, números o `_`), nombre visible y **foto**. La foto se recorta y se reduce a
+  256 px en el navegador (`src/photo.js`) y se guarda en Supabase Storage, en el bucket `avatars`, dentro de la carpeta de cada cuenta.
+- **Amigos**: se buscan por el principio del nombre de usuario y se envía una solicitud; cuando la otra persona la acepta,
+  cada uno puede ver la colección del otro en `/amigos/<nombre>`, sin notas ni anotaciones.
+- La base de datos decide quién ve qué: tablas `profiles` y `friendships` y funciones `befriend`, `unfriend`,
+  `my_friends`, `search_profiles` y `friend_collection` en `schema.sql`. Las pruebas de permisos lo comprueban.
+
+El bucket de fotos y sus permisos los crea el mismo `schema.sql`. Si Supabase no deja crear los permisos desde el editor
+SQL, avisa con un mensaje y hay que crearlos en **Storage > Policies**: cada persona solo puede subir, cambiar y borrar
+archivos dentro de la carpeta con su id.
+
 ## Instalarla en el móvil
 
 - Android (Chrome): menú > **Instalar aplicación**.
@@ -120,6 +135,9 @@ Estas tres cosas necesitan la versión actual de `supabase/schema.sql` aplicada 
 | `src/Binder.jsx` | Vista de carpeta |
 | `src/Shared.jsx` | Página pública de una colección compartida |
 | `src/History.jsx` | Gráfica de progreso en el tiempo |
+| `src/Profile.jsx` | Perfil, amigos, solicitudes y buscador |
+| `src/Friend.jsx` | Colección de un amigo |
+| `src/Collection.jsx` | Vista de solo lectura que comparten el enlace y los amigos |
 | `src/store.js` | Sesión, carga y guardado |
 | `src/excel.js` | Importar y exportar Excel |
 | `src/Legal.jsx` | Privacidad y condiciones |

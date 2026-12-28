@@ -84,6 +84,8 @@ const ERRORS = [
   [/provider is not enabled|unsupported provider/i, 'err.provider'],
   [/not authorized|sending.*email/i, 'err.mail'],
   [/tcg schema/, 'err.tcgSchema'],
+  [/profiles_username_key|duplicate key/i, 'err.taken'],
+  [/payload too large|exceeded the maximum|mime type/i, 'err.photo'],
   [/fetch|network/i, 'err.net'],
 ]
 export const explain = (e) => t(ERRORS.find(([r]) => r.test(e?.message || ''))?.[1] || 'err.other')
@@ -124,4 +126,63 @@ export async function loadShared(token) {
   if (error) throw error
   if (!data) return null
   return { prefs: pickPrefs(data.prefs), cards: Object.fromEntries((data.cards || []).map((c) => [c.item_id, cleanCard(c)])) }
+}
+
+// Perfil y amigos. El nombre de usuario es único: lo garantiza la base de datos.
+export const USERNAME = /^[a-z0-9_]{3,20}$/
+export const avatarUrl = (path) => path && url ? `${url.replace(/\/$/, '')}/storage/v1/object/public/avatars/${path}` : null
+export async function getProfile() {
+  const { data: s } = await sb.auth.getSession()
+  const { data, error } = await sb.from('profiles').select('username, display_name, avatar_path').eq('user_id', s.session?.user.id).maybeSingle()
+  if (error) throw error
+  return data
+}
+export async function usernameTaken(name) {
+  const { data, error } = await sb.from('profiles').select('username').eq('username', name).maybeSingle()
+  if (error) throw error
+  return !!data
+}
+// Crea el perfil o lo cambia. Devuelve el perfil guardado.
+export async function saveProfile(had, patch) {
+  const q = had ? sb.from('profiles').update(patch).not('username', 'is', null) : sb.from('profiles').insert(patch)
+  const { data, error } = await q.select('username, display_name, avatar_path').single()
+  if (error) throw error
+  return data
+}
+// Fotos en Supabase Storage, en la carpeta de cada uno. Se pide directamente a su API: el cliente de
+// almacenamiento de Supabase pesaría más que todo esto.
+async function storage(path, init) {
+  const { data } = await sb.auth.getSession()
+  const res = await fetch(`${url.replace(/\/$/, '')}/storage/v1/${path}`, {
+    ...init, headers: { apikey: key, Authorization: `Bearer ${data.session?.access_token}`, ...init.headers },
+  })
+  if (!res.ok) { const b = await res.json().catch(() => ({})); throw new Error(b.message || b.error || `storage ${res.status}`) }
+  return data.session.user.id
+}
+export async function uploadAvatar(blob, old) {
+  const { data } = await sb.auth.getSession()
+  const ext = blob.type === 'image/webp' ? 'webp' : 'jpg'
+  const path = `${data.session.user.id}/foto-${Date.now().toString(36)}.${ext}`
+  await storage(`object/avatars/${path}`, { method: 'POST', body: blob, headers: { 'Content-Type': blob.type, 'Cache-Control': '31536000' } })
+  const profile = await saveProfile(true, { avatar_path: path })
+  if (old) removeAvatarFile(old)
+  return profile
+}
+export const removeAvatarFile = (path) => storage('object/avatars', {
+  method: 'DELETE', body: JSON.stringify({ prefixes: [path] }), headers: { 'Content-Type': 'application/json' },
+}).catch(() => {})
+export async function removeAvatar(old) {
+  const profile = await saveProfile(true, { avatar_path: null })
+  if (old) removeAvatarFile(old)
+  return profile
+}
+const rpc = async (fn, args) => { const { data, error } = await sb.rpc(fn, args); if (error) throw error; return data }
+export const searchProfiles = (q) => rpc('search_profiles', { p_query: q.trim().toLowerCase() })
+export const myFriends = () => rpc('my_friends')
+export const befriend = (name) => rpc('befriend', { p_username: name })
+export const unfriend = (name) => rpc('unfriend', { p_username: name })
+export async function loadFriend(name) {
+  const data = await rpc('friend_collection', { p_username: name })
+  if (!data) return null
+  return { profile: data.profile, prefs: pickPrefs(data.prefs), cards: Object.fromEntries((data.cards || []).map((c) => [c.item_id, cleanCard(c)])) }
 }

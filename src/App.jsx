@@ -1,10 +1,11 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { DEMO, sb, accountPrefs, cached, explain, forget, keep, lastUser, loadCards, localPrefs, saveCards, savePrefs } from './store.js'
+import { DEMO, sb, accountPrefs, cached, explain, forget, getProfile, keep, lastUser, loadCards, localPrefs, myFriends, saveCards, savePrefs } from './store.js'
 import { cleanCard, emptyCard, hasData, nextState, pickItem, slotsFor, stamp, stateOf, withState } from './model.js'
 import { nameOf, setLang, t } from './i18n.js'
 import Album from './Album.jsx'
 import { withTransition } from './motion.js'
 import Logo from './Logo.jsx'
+import Avatar from './Avatar.jsx'
 
 // Cada pantalla se descarga cuando hace falta; el álbum, que es la primera, va en el archivo principal.
 // Con la app ya abierta, el resto se descarga en segundo plano para que cambiar de pestaña sea inmediato.
@@ -12,6 +13,7 @@ const PARTS = {
   auth: () => import('./Auth.jsx'), binder: () => import('./Binder.jsx'), hunt: () => import('./Hunt.jsx'),
   progress: () => import('./Progress.jsx'), settings: () => import('./Settings.jsx'), card: () => import('./Card.jsx'),
   legal: () => import('./Legal.jsx'), shared: () => import('./Shared.jsx'),
+  profile: () => import('./Profile.jsx'), friend: () => import('./Friend.jsx'),
 }
 const Auth = lazy(PARTS.auth)
 const NewPassword = lazy(() => PARTS.auth().then((m) => ({ default: m.NewPassword })))
@@ -22,6 +24,10 @@ const Settings = lazy(PARTS.settings)
 const Card = lazy(PARTS.card)
 const Legal = lazy(PARTS.legal)
 const Shared = lazy(PARTS.shared)
+const Profile = lazy(PARTS.profile)
+const Friend = lazy(PARTS.friend)
+// Colección de un amigo: /amigos/<nombre de usuario>
+const FRIEND = /^\/amigos\/([a-z0-9_]{3,20})\/?$/i
 // Enlace de colección compartida: /c/<código>
 const SHARED = /^\/c\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i
 const preload = () => Object.values(PARTS).forEach((f) => f().catch(() => {}))
@@ -112,6 +118,16 @@ function Home({ user, path, go, prefs, changePrefs, leave }) {
   const now = useRef(cards)
   const timer = useRef()
   const slots = slotsFor(prefs)
+  // Perfil (undefined: cargando; null: sin perfil; false: falta actualizar la base de datos) y amigos.
+  const [profile, setProfile] = useState(DEMO ? null : undefined)
+  const [friends, setFriends] = useState(null)
+  const reloadFriends = useCallback(() => myFriends().then(setFriends, () => setFriends([])), [])
+  useEffect(() => {
+    if (DEMO || user.offline) return
+    getProfile().then((p) => { setProfile(p); if (p) reloadFriends() }, () => setProfile(false))
+  }, [user, reloadFriends])
+  const changeProfile = useCallback((p) => { setProfile((old) => { if (!old && p) reloadFriends(); return p }) }, [reloadFriends])
+  const requests = (friends || []).filter((f) => f.status === 'pending' && !f.outgoing).length
 
   const put = useCallback((c) => { now.current = c; setCards(c); keep(user, c) }, [user])
   const say = useCallback((text, undo) => {
@@ -167,7 +183,10 @@ function Home({ user, path, go, prefs, changePrefs, leave }) {
     save(after)
   }, [save, say, canEdit])
 
-  const page = TABS.some(([p]) => p === path) ? path : '/'
+  const friend = path.match(FRIEND)
+  const page = friend ? 'friend' : path === '/perfil' ? '/perfil' : TABS.some(([p]) => p === path) ? path : '/'
+  // Al abrir el perfil se vuelven a pedir las solicitudes, por si ha llegado alguna.
+  useEffect(() => { if (page === '/perfil' && profile) reloadFriends() }, [page, profile, reloadFriends])
   const slot = useMemo(() => open && slots.find((s) => s.id === open), [open, slots])
   const saveCard = async (card, from) => {
     // Si en una casilla de varias formas se cambia la forma, la ficha se mueve a la nueva.
@@ -185,6 +204,11 @@ function Home({ user, path, go, prefs, changePrefs, leave }) {
             </a>
           ))}
         </nav>
+        <a className={'me-link' + (page === '/perfil' ? ' on' : '')} href="/perfil" aria-current={page === '/perfil' ? 'page' : undefined}
+          aria-label={requests ? t('prof.linkN', { n: requests }) : t('prof.link')} onClick={(e) => { e.preventDefault(); go('/perfil') }}>
+          <Avatar profile={profile || { username: user.email }} size={34} />
+          {(requests > 0 || (profile === null && !DEMO)) && <i className="me-dot">{requests || ''}</i>}
+        </a>
       </header>
       {DEMO && <p className="notice">{t('notice.demo')}</p>}
       {status === 'offline' && <p className="notice" role="status">{t('notice.offline')}</p>}
@@ -194,7 +218,9 @@ function Home({ user, path, go, prefs, changePrefs, leave }) {
         {page === '/carpeta' && <Binder slots={slots} cards={cards} prefs={prefs} changePrefs={changePrefs} onOpen={setOpen} />}
         {page === '/pendientes' && <Hunt slots={slots} cards={cards} lang={prefs.lang} onOpen={setOpen} onCycle={cycle} />}
         {page === '/estadisticas' && <Progress slots={slots} cards={cards} prefs={prefs} />}
-        {page === '/ajustes' && <Settings user={user} cards={cards} save={save} say={say} go={go} leave={leave} canEdit={canEdit}
+        {page === '/perfil' && <Profile profile={profile} setProfile={changeProfile} friends={friends} reload={reloadFriends} say={say} go={go} online={canEdit} />}
+        {page === 'friend' && <Friend username={friend[1].toLowerCase()} go={go} />}
+        {page === '/ajustes' && <Settings profile={profile} user={user} cards={cards} save={save} say={say} go={go} leave={leave} canEdit={canEdit}
           prefs={prefs} changePrefs={changePrefs} />}
         </Suspense>
       </main>

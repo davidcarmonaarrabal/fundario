@@ -356,16 +356,56 @@ aside{position:static;display:flex;overflow-x:auto;max-height:none;margin:0 -16p
 .bar nav a{padding:0 .7rem}.flag{font-size:.8rem;top:44px;padding:.05rem .35rem}
 .chips{scrollbar-width:none}
 }
+/* ---------- Perfil y amigos ---------- */
+.bar nav{margin-inline-start:auto}
+.me-link{position:relative;display:grid;place-items:center;margin-inline-start:12px;border-radius:50%;color:inherit;outline-offset:3px}
+.me-link .avatar{box-shadow:0 0 0 2px #ffffff55;transition:box-shadow .15s}.me-link.on .avatar,.me-link:hover .avatar{box-shadow:0 0 0 2px var(--gold)}
+.me-dot{position:absolute;top:-3px;right:-5px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--gold);color:#2b1630;
+  font-size:.68rem;font-weight:700;line-height:16px;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--brand)}
+.me-dot:empty{min-width:0;width:11px;height:11px;padding:0;top:-1px;right:-1px}
+.avatar{flex:none;display:inline-grid;place-items:center;width:var(--size);height:var(--size);border-radius:50%;overflow:hidden;background:var(--tone);color:#fff;
+  font-weight:700;font-size:calc(var(--size) * .44);line-height:1;user-select:none}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.profile,.friend{max-width:720px;margin:auto;padding:32px 16px 90px}
+.profile section{padding:24px 0;border-bottom:1px solid var(--line)}.profile section:last-child{border-bottom:0}.profile h2{margin-bottom:.4rem}
+.profile h2 .count{display:inline-grid;place-items:center;min-width:1.6em;height:1.6em;margin:0 0 0 .3em;border-radius:.8em;background:var(--gold);color:#2b1630;font-size:.75em;vertical-align:.15em}
+.profile h3{font-size:1rem;margin:22px 0 4px;color:var(--soft)}
+.me{display:flex;gap:20px;align-items:center;margin-bottom:8px}
+.me-name{display:grid;margin:0 0 10px}.me-name b{font-size:1.35rem}.me-name span{color:var(--soft)}
+.me-actions{display:flex;flex-wrap:wrap;gap:8px}.me-actions .ghost{min-height:40px;padding:.35rem .9rem}
+.me-form{margin-top:18px;max-width:380px}.me-form label{display:grid;gap:6px;font-weight:600}.me-form small{font-weight:400}
+.me-form small.ok{color:light-dark(#2f7a4a,#7fd19c)}
+.handle{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--sheet);padding-inline-start:.7rem}
+.handle>span{color:var(--soft);font-weight:600}.handle input{border:0;background:none;padding-inline-start:.25rem;flex:1;min-width:0}
+.handle:focus-within{outline:3px solid var(--link);outline-offset:1px}.handle input:focus{outline:0}
+.handle:has([aria-invalid=true]){border-color:#c0394a}
+.people{list-style:none;margin:10px 0 0;padding:0;display:grid}
+.person{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.person:first-child{border-top:0}
+.person-name{flex:1;min-width:0;display:grid}.person-name b,.person-name small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person-name small{color:var(--soft)}
+.person-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px}
+.person-actions>*{min-height:40px;padding:.35rem .85rem}.person-actions a{text-decoration:none;color:inherit}.person-actions a.primary{color:var(--brand-ink)}
+.person-actions .ghost.danger{background:#a3212f;color:#fff;border-color:#a3212f}
+.search-people{display:block;max-width:380px;margin-top:10px}.search-people input{width:100%}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.back{display:inline-block;margin-bottom:16px;font-weight:600}
+.friend{max-width:1200px}.friend.solo{max-width:680px}
+.friend-head{display:flex;gap:16px;align-items:center;margin-bottom:16px}.friend-head h1{margin:0}.friend-head p{margin:.1rem 0 0}
+.friend-views{margin-bottom:8px;padding-inline:0}
+.friend .binder,.friend .hunt{padding-inline:0}
+
 /* Móvil: la navegación pasa a una barra fija abajo, con iconos, al alcance del pulgar. */
 @media(max-width:600px){
-.bar{height:48px;justify-content:center}
+.bar{height:48px;justify-content:center;position:relative}
 .logo{font-size:1.2rem}
 .bar nav{position:fixed;inset:auto 0 0;z-index:4;height:auto;display:grid;grid-template-columns:repeat(5,1fr);background:var(--brand);
 padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -1px 0 #0003}
 .bar nav a{display:grid;justify-items:center;gap:2px;padding:7px 2px 6px;min-height:56px;font-size:.72rem;line-height:1.1;text-align:center;opacity:.78}
 .bar nav a[aria-current]{opacity:1;box-shadow:inset 0 3px var(--gold)}
 .bar nav svg{display:block}
-.bar nav.shared-nav{grid-template-columns:repeat(2,1fr)}.shared-nav a{min-height:52px;font-size:.85rem}
+.bar nav.shared-nav{grid-template-columns:repeat(2,1fr)}
+.me-link{position:absolute;right:12px;top:7px;margin:0}.me-link .avatar{--size:34px !important}
+.profile,.friend{padding-bottom:calc(84px + env(safe-area-inset-bottom))}.person{flex-wrap:wrap}.person-name{flex:1 1 140px}.person-actions{margin-inline-start:auto}.shared-nav a{min-height:52px;font-size:.85rem}
 .album,.binder,.progress,.hunt,.settings,.legal,.solo{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .toast-zone{bottom:calc(70px + env(safe-area-inset-bottom))}
 .pick-bar{bottom:calc(66px + env(safe-area-inset-bottom));padding:8px 10px;gap:6px 8px}.pick-actions button{padding:.3rem .6rem;font-size:.9rem}

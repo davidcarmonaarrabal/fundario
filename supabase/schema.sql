@@ -101,22 +101,170 @@ create policy "crear mi enlace" on public.shares for insert to authenticated wit
 drop policy if exists "borrar mi enlace" on public.shares;
 create policy "borrar mi enlace" on public.shares for delete to authenticated using ((select auth.uid()) = user_id);
 
--- Lo que ve quien abre el enlace: las preferencias (qué formas cuentan) y las cartas, sin notas.
-create or replace function public.shared_collection(p_token uuid) returns jsonb
+-- Lo que se enseña de una colección a otra persona: las preferencias (qué formas cuentan) y las cartas, sin notas
+-- ni anotaciones. Solo la usan las funciones de abajo, que antes comprueban que se puede ver.
+create or replace function public.collection_of(p_user uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
-    'prefs', coalesce(u.raw_user_meta_data -> 'prefs', '{}'::jsonb),
+    'prefs', coalesce((select u.raw_user_meta_data -> 'prefs' from auth.users u where u.id = p_user), '{}'::jsonb),
     'cards', coalesce((select jsonb_agg(jsonb_build_object(
       'item_id', c.item_id, 'obtained', c.obtained, 'final', c.final, 'change_sleeve', c.change_sleeve,
       'set_name', c.set_name, 'number', c.number, 'era', c.era, 'category', c.category, 'language', c.language,
       'year', c.year, 'artist', c.artist, 'tcg_id', c.tcg_id, 'tcg_image', c.tcg_image,
       'obtained_at', c.obtained_at, 'final_at', c.final_at))
-      from public.cards c where c.user_id = s.user_id), '[]'::jsonb))
-  from public.shares s join auth.users u on u.id = s.user_id
-  where s.token = p_token
+      from public.cards c where c.user_id = p_user), '[]'::jsonb))
+$$;
+revoke execute on function public.collection_of(uuid) from public, anon, authenticated;
+
+-- Lo que ve quien abre el enlace.
+create or replace function public.shared_collection(p_token uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select public.collection_of(s.user_id) from public.shares s where s.token = p_token
 $$;
 revoke execute on function public.shared_collection(uuid) from public;
 grant execute on function public.shared_collection(uuid) to anon, authenticated;
+
+-- Perfil: nombre de usuario único (minúsculas, números y _), nombre visible y foto. Lo ven las personas con cuenta,
+-- para poder buscarse; sin cuenta no se ve nada.
+create table if not exists public.profiles (
+  user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  username text not null unique check (username ~ '^[a-z0-9_]{3,20}$'),
+  display_name text check (char_length(display_name) between 1 and 40),
+  avatar_path text check (avatar_path ~ '^[0-9a-f-]{36}/[A-Za-z0-9_-]{1,40}\.(webp|jpg)$' and starts_with(avatar_path, user_id::text || '/')),
+  created_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+revoke all on public.profiles from anon, authenticated;
+grant select, delete on public.profiles to authenticated;
+grant insert (username, display_name, avatar_path), update (username, display_name, avatar_path) on public.profiles to authenticated;
+drop policy if exists "perfiles visibles" on public.profiles;
+create policy "perfiles visibles" on public.profiles for select to authenticated using (true);
+drop policy if exists "crear mi perfil" on public.profiles;
+create policy "crear mi perfil" on public.profiles for insert to authenticated with check ((select auth.uid()) = user_id);
+drop policy if exists "cambiar mi perfil" on public.profiles;
+create policy "cambiar mi perfil" on public.profiles for update to authenticated
+  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+drop policy if exists "borrar mi perfil" on public.profiles;
+create policy "borrar mi perfil" on public.profiles for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- Buscar personas por el principio de su nombre de usuario.
+create or replace function public.search_profiles(p_query text)
+returns table (username text, display_name text, avatar_path text)
+language sql stable set search_path = '' as $$
+  select p.username, p.display_name, p.avatar_path from public.profiles p
+  where char_length(p_query) between 2 and 20 and starts_with(p.username, lower(p_query))
+    and p.user_id <> (select auth.uid())
+  order by p.username limit 20
+$$;
+revoke execute on function public.search_profiles(text) from public, anon;
+grant execute on function public.search_profiles(text) to authenticated;
+
+-- Amistades: quien la pide (requester) y quien la recibe (addressee). Solo hay una por pareja, en cualquier sentido.
+-- Cualquiera de los dos puede borrarla (cancelar, rechazar o dejar de ser amigos); solo quien la recibe la acepta.
+create table if not exists public.friendships (
+  requester uuid not null default auth.uid() references public.profiles (user_id) on delete cascade,
+  addressee uuid not null references public.profiles (user_id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'accepted')),
+  created_at timestamptz not null default now(),
+  primary key (requester, addressee),
+  check (requester <> addressee)
+);
+create unique index if not exists friendships_pair on public.friendships (least(requester, addressee), greatest(requester, addressee));
+create index if not exists friendships_addressee on public.friendships (addressee);
+alter table public.friendships enable row level security;
+revoke all on public.friendships from anon, authenticated;
+grant select, delete on public.friendships to authenticated;
+grant insert (addressee), update (status) on public.friendships to authenticated;
+drop policy if exists "ver mis amistades" on public.friendships;
+create policy "ver mis amistades" on public.friendships for select to authenticated
+  using ((select auth.uid()) in (requester, addressee));
+drop policy if exists "pedir amistad" on public.friendships;
+create policy "pedir amistad" on public.friendships for insert to authenticated
+  with check ((select auth.uid()) = requester and status = 'pending');
+drop policy if exists "aceptar amistad" on public.friendships;
+create policy "aceptar amistad" on public.friendships for update to authenticated
+  using ((select auth.uid()) = addressee and status = 'pending') with check (status = 'accepted');
+drop policy if exists "borrar amistad" on public.friendships;
+create policy "borrar amistad" on public.friendships for delete to authenticated
+  using ((select auth.uid()) in (requester, addressee));
+
+-- Pedir amistad por nombre de usuario. Si la otra persona ya te la había pedido, queda aceptada.
+-- Devuelve el estado: pending, accepted o none (si no existe ese usuario o eres tú).
+create or replace function public.befriend(p_username text) returns text
+language plpgsql set search_path = '' as $$
+declare
+  me uuid := (select auth.uid());
+  them uuid := (select user_id from public.profiles where username = lower(p_username));
+  st text;
+begin
+  if them is null or them = me then return 'none'; end if;
+  update public.friendships set status = 'accepted' where requester = them and addressee = me and status = 'pending';
+  if found then return 'accepted'; end if;
+  select status into st from public.friendships where (requester = me and addressee = them) or (requester = them and addressee = me);
+  if st is not null then return st; end if;
+  insert into public.friendships (addressee) values (them);
+  return 'pending';
+end $$;
+revoke execute on function public.befriend(text) from public, anon;
+grant execute on function public.befriend(text) to authenticated;
+
+-- Dejar de ser amigos, rechazar o cancelar una solicitud.
+create or replace function public.unfriend(p_username text) returns void
+language sql set search_path = '' as $$
+  delete from public.friendships f using public.profiles p
+  where p.username = lower(p_username) and p.user_id <> (select auth.uid())
+    and (select auth.uid()) in (f.requester, f.addressee) and p.user_id in (f.requester, f.addressee)
+$$;
+revoke execute on function public.unfriend(text) from public, anon;
+grant execute on function public.unfriend(text) to authenticated;
+
+-- Mis amigos y solicitudes, con su perfil. outgoing: la he pedido yo.
+create or replace function public.my_friends()
+returns table (username text, display_name text, avatar_path text, status text, outgoing boolean)
+language sql stable set search_path = '' as $$
+  select p.username, p.display_name, p.avatar_path, f.status, f.requester = (select auth.uid())
+  from public.friendships f
+  join public.profiles p on p.user_id = case when f.requester = (select auth.uid()) then f.addressee else f.requester end
+  where (select auth.uid()) in (f.requester, f.addressee)
+  order by f.status, p.username
+$$;
+revoke execute on function public.my_friends() from public, anon;
+grant execute on function public.my_friends() to authenticated;
+
+-- La colección de un amigo, con su perfil: solo si la amistad está aceptada. Si no, null.
+create or replace function public.friend_collection(p_username text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select public.collection_of(p.user_id) || jsonb_build_object('profile',
+    jsonb_build_object('username', p.username, 'display_name', p.display_name, 'avatar_path', p.avatar_path))
+  from public.profiles p
+  where p.username = lower(p_username) and exists (
+    select 1 from public.friendships f where f.status = 'accepted'
+      and ((f.requester = p.user_id and f.addressee = (select auth.uid()))
+        or (f.addressee = p.user_id and f.requester = (select auth.uid()))))
+$$;
+revoke execute on function public.friend_collection(text) from public, anon;
+grant execute on function public.friend_collection(text) to authenticated;
+
+-- Fotos de perfil en Supabase Storage: se ven con el enlace y cada persona solo escribe en su carpeta (<su id>/...).
+-- Se salta si no hay Storage (por ejemplo, en las pruebas).
+do $$
+begin
+  if to_regclass('storage.buckets') is null then return; end if;
+  insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+    values ('avatars', 'avatars', true, 524288, array['image/webp', 'image/jpeg'])
+    on conflict (id) do update set public = true, file_size_limit = 524288, allowed_mime_types = array['image/webp', 'image/jpeg'];
+  drop policy if exists "subir mi foto" on storage.objects;
+  create policy "subir mi foto" on storage.objects for insert to authenticated
+    with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+  drop policy if exists "cambiar mi foto" on storage.objects;
+  create policy "cambiar mi foto" on storage.objects for update to authenticated
+    using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+  drop policy if exists "borrar mi foto" on storage.objects;
+  create policy "borrar mi foto" on storage.objects for delete to authenticated
+    using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+exception when insufficient_privilege then
+  raise notice 'No se han podido crear los permisos de las fotos: créalos en Storage > Policies.';
+end $$;
 
 -- Borrar la propia cuenta (y, en cascada, todas sus cartas).
 create or replace function public.delete_my_account() returns void

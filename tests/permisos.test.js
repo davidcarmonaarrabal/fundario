@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 
-const A = '00000000-0000-0000-0000-00000000000a', B = '00000000-0000-0000-0000-00000000000b'
+const A = '00000000-0000-0000-0000-00000000000a', B = '00000000-0000-0000-0000-00000000000b', C = '00000000-0000-0000-0000-00000000000c'
 const db = new PGlite()
 const as = async (uid, sql, role = 'authenticated') => {
   await db.exec(`set role ${role}; select set_config('test.uid','${uid ?? ''}',false);`)
@@ -15,7 +15,7 @@ test('permisos de la base de datos', async (t) => {
     create table auth.users(id uuid primary key, raw_user_meta_data jsonb);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;
     grant usage on schema auth, public to anon, authenticated;
-    insert into auth.users values ('${A}'),('${B}');`)
+    insert into auth.users values ('${A}'),('${B}'),('${C}');`)
   const sql = fs.readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8')
   await db.exec(sql)
   await db.exec(sql)
@@ -79,10 +79,57 @@ test('permisos de la base de datos', async (t) => {
     assert.equal((await as(A, 'delete from public.shares')).affectedRows, 1)
     assert.equal((await as(null, `select public.shared_collection('${token}') as c`, 'anon')).rows[0].c, null, 'al dejar de compartir el enlace deja de funcionar')
   })
+  await t.test('perfiles: nombre único y con formato, y cada uno cambia solo el suyo', async () => {
+    await as(A, `insert into public.profiles(username, display_name) values ('ash_k', 'Ash')`)
+    await assert.rejects(as(B, `insert into public.profiles(username) values ('ash_k')`), /duplicate|unique/, 'no se repite')
+    await assert.rejects(as(B, `insert into public.profiles(username) values ('Ash_K')`), /check constraint/, 'solo minúsculas')
+    await assert.rejects(as(B, `insert into public.profiles(username) values ('ab')`), /check constraint/, 'mínimo 3')
+    await assert.rejects(as(B, `insert into public.profiles(username) values ('hola tú')`), /check constraint/)
+    await assert.rejects(as(B, `insert into public.profiles(user_id, username) values ('${C}', 'otro')`), /row-level security|permission denied/, 'no se crea el de otro')
+    await as(B, `insert into public.profiles(username) values ('misty')`)
+    await as(C, `insert into public.profiles(username) values ('brock')`)
+    assert.equal((await as(B, `update public.profiles set display_name='X' where username='ash_k'`)).affectedRows, 0, 'no cambia el de otro')
+    assert.equal((await as(B, `delete from public.profiles where username='ash_k'`)).affectedRows, 0)
+    await assert.rejects(as(A, `update public.profiles set avatar_path='${B}/a.webp'`), /check constraint/, 'la foto va en su carpeta')
+    assert.equal((await as(A, `update public.profiles set avatar_path='${A}/foto-1.webp'`)).affectedRows, 1)
+    await assert.rejects(as(null, 'select * from public.profiles', 'anon'), /permission denied/, 'sin cuenta no se ven perfiles')
+    const found = (await as(B, `select * from public.search_profiles('as')`)).rows
+    assert.deepEqual(found.map((r) => r.username), ['ash_k'])
+    assert.equal((await as(A, `select * from public.search_profiles('as')`)).rows.length, 0, 'no se encuentra a sí mismo')
+  })
+  await t.test('amigos: pedir, aceptar, ver la colección sin notas y dejarlo', async () => {
+    const friendOf = async (uid, name) => (await as(uid, `select public.friend_collection('${name}') as c`)).rows[0].c
+    await as(A, `update public.cards set notes='privado' where item_id='0001-bulbasaur'`)
+    assert.equal(await friendOf(B, 'ash_k'), null, 'sin amistad no se ve')
+    assert.equal((await as(B, `select public.befriend('ash_k') as s`)).rows[0].s, 'pending')
+    assert.equal((await as(B, `select public.befriend('ash_k') as s`)).rows[0].s, 'pending', 'pedirla otra vez no duplica')
+    assert.equal(await friendOf(B, 'ash_k'), null, 'pendiente no basta')
+    assert.equal((await as(B, `update public.friendships set status='accepted'`)).affectedRows, 0, 'quien la pide no la acepta')
+    await assert.rejects(as(B, `insert into public.friendships(requester, addressee, status) values ('${B}', '${C}', 'accepted')`), /permission denied|row-level security/)
+    assert.equal((await as(C, 'select * from public.friendships')).rows.length, 0, 'nadie más ve las solicitudes')
+    const mine = (await as(A, 'select * from public.my_friends()')).rows
+    assert.deepEqual(mine.map((r) => [r.username, r.status, r.outgoing]), [['misty', 'pending', false]])
+    assert.equal((await as(A, `select public.befriend('MISTY') as s`)).rows[0].s, 'accepted', 'pedirla de vuelta la acepta')
+    const got = await friendOf(B, 'ash_k')
+    assert.equal(got.profile.username, 'ash_k')
+    assert.ok(got.cards.some((c) => c.item_id === '0001-bulbasaur'))
+    assert.ok(got.cards.every((c) => !('notes' in c) && !('annotation' in c)), 'sin notas')
+    assert.ok(await friendOf(A, 'misty'), 'va en los dos sentidos')
+    assert.equal(await friendOf(C, 'ash_k'), null, 'quien no es amigo no ve nada')
+    await assert.rejects(as(null, `select public.friend_collection('ash_k')`, 'anon'), /permission denied/)
+    await assert.rejects(as(A, `select public.collection_of('${C}')`), /permission denied/, 'la función interna no se puede llamar')
+    assert.equal((await as(A, `select public.befriend('ash_k') as s`)).rows[0].s, 'none', 'no puedes ser tu amigo')
+    assert.equal((await as(A, `select public.befriend('nadie') as s`)).rows[0].s, 'none')
+    await as(C, `select public.unfriend('ash_k')`)
+    assert.ok(await friendOf(B, 'ash_k'), 'un tercero no rompe la amistad')
+    await as(B, `select public.unfriend('ash_k')`)
+    assert.equal(await friendOf(B, 'ash_k'), null)
+    assert.equal(await friendOf(A, 'misty'), null)
+  })
   await t.test('borrar cuenta borra solo la propia', async () => {
     await as(B, `insert into public.cards(item_id) values ('0001-bulbasaur')`)
     await as(A, 'select public.delete_my_account()')
-    assert.deepEqual((await db.query('select id from auth.users')).rows, [{ id: B }])
+    assert.deepEqual((await db.query('select id from auth.users order by id')).rows, [{ id: B }, { id: C }])
     assert.equal((await db.query('select * from public.cards')).rows.length, 1)
   })
 })
