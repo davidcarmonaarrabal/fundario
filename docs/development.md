@@ -60,6 +60,8 @@ The search in the card details uses [TCGdex](https://tcgdex.dev), which is free 
 
 Choosing a card saves its link (`tcg_id` and `tcg_image`) and fills in the set, number, era, year and illustrator. Language and category are filled in only if they were empty. The album then shows the card's picture instead of the illustration.
 
+Cards that are missing or upgradable can also have a wanted card (`want_id`, `want_image` and `want_info`), picked with the same search. It is kept apart from the card you own and shows in To find, in shared links and to friends. "I got it!" turns it into the owned card, as final.
+
 `src/names-ja.json` is generated from the [PokéAPI CSV](https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv):
 
 ```sh

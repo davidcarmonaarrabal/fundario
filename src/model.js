@@ -36,7 +36,8 @@ export const norm = (s) => String(s ?? '').replace('♀', ' hembra').replace('�
 
 export const emptyCard = (item_id) => ({
   item_id, obtained: false, final: false, change_sleeve: false,
-  ...Object.fromEntries(Object.keys(TEXT).map((k) => [k, null])), tcg_id: null, tcg_image: null, obtained_at: null, final_at: null,
+  ...Object.fromEntries(Object.keys(TEXT).map((k) => [k, null])), tcg_id: null, tcg_image: null,
+  want_id: null, want_image: null, want_info: null, obtained_at: null, final_at: null,
 })
 
 // Fecha válida y no futura en formato ISO, o null.
@@ -48,6 +49,11 @@ export function cleanCard(c) {
   // Carta enlazada con TCGdex: las dos cosas van juntas o ninguna.
   const id = String(c.tcg_id ?? '').trim().slice(0, 60)
   if (id && validImage(c.tcg_image) && c.tcg_image.length <= 200) Object.assign(out, { tcg_id: id, tcg_image: c.tcg_image })
+  // La carta que se busca (para conseguirla o para mejorar la que se tiene): igual, con su imagen o nada.
+  const want = String(c.want_id ?? '').trim().slice(0, 60)
+  if (want && validImage(c.want_image) && c.want_image.length <= 200) {
+    Object.assign(out, { want_id: want, want_image: c.want_image, want_info: String(c.want_info ?? '').trim().slice(0, 160) || null })
+  }
   // Cuándo se consiguió y cuándo pasó a definitiva (para el historial). Solo si sigue en ese estado.
   out.obtained_at = out.obtained ? dateOr(c.obtained_at) : null
   out.final_at = out.final ? dateOr(c.final_at) : null
@@ -87,7 +93,7 @@ export function history(slots, cards, today = new Date()) {
   return { months, got: upTo(got), fin: upTo(fin), undated }
 }
 
-export const hasData = (c) => !!c && (c.obtained || c.change_sleeve || !!c.tcg_id || Object.keys(TEXT).some((k) => c[k]))
+export const hasData = (c) => !!c && (c.obtained || c.change_sleeve || !!c.tcg_id || !!c.want_id || Object.keys(TEXT).some((k) => c[k]))
 
 // Especies sin forma base (Burmy, Oricorio, Meowstic…): todas sus formas son alternativas.
 const NO_BASE = new Set(ITEMS.filter((i) => i.form === 'Alternativa').map((i) => i.num))
@@ -117,10 +123,13 @@ export function slotsFor(prefs) {
 }
 
 const RANK = { falta: 0, mejorable: 1, definitiva: 2 }
-// La carta de la casilla: la de mejor estado o, si no hay ninguna, la primera forma.
+// La carta que se busca, si la casilla aún no tiene la definitiva.
+export const wantOf = (card) => (card?.want_id && !card.final ? { id: card.want_id, image: card.want_image, info: card.want_info } : null)
+const rank = (c) => RANK[stateOf(c)] + (wantOf(c) ? 0.5 : 0)
+// La carta de la casilla: la de mejor estado; a igualdad, la que tenga elegida una carta que se busca y, si no, la primera forma.
 export function pickItem(slot, cards) {
   let best = slot.items[0]
-  for (const i of slot.items) if (RANK[stateOf(cards[i.id])] > RANK[stateOf(cards[best.id])]) best = i
+  for (const i of slot.items) if (rank(cards[i.id]) > rank(cards[best.id])) best = i
   return best
 }
 export const slotCard = (slot, cards) => cards[pickItem(slot, cards).id]

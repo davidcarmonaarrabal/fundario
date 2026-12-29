@@ -51,6 +51,12 @@ export async function loadCards(uid) {
   }
 }
 
+// Columnas añadidas después, que pueden faltar en una base sin actualizar, y el aviso si se pierde algo.
+const NEWER = [
+  [/want_(id|image|info)/, ['want_id', 'want_image', 'want_info'], 'want schema'],
+  [/obtained_at|final_at/, ['obtained_at', 'final_at']],
+  [/tcg_(id|image)/, ['tcg_id', 'tcg_image'], 'tcg schema'],
+]
 // Los guardados van en cola para que dos cambios seguidos no lleguen desordenados.
 let queue = Promise.resolve()
 export function saveCards(uid, cards) {
@@ -59,16 +65,16 @@ export function saveCards(uid, cards) {
     for (let i = 0; i < cards.length; i += 500) {
       const rows = cards.slice(i, i + 500).map((c) => ({ ...c, user_id: uid }))
       const put = (list) => sb.from('cards').upsert(list, { onConflict: 'user_id,item_id' })
-      let { error } = await put(rows)
-      // Si la base de datos aún no tiene las columnas nuevas (falta volver a ejecutar schema.sql), se guarda
-      // lo demás: primero sin las fechas del historial y, si tampoco, sin el enlace de TCGdex (y se avisa).
-      if (error && /obtained_at|final_at/.test(error.message || '')) ({ error } = await put(rows.map(({ obtained_at, final_at, ...r }) => r)))
-      if (error && /tcg_(id|image)/.test(error.message || '')) {
-        const linked = rows.some((r) => r.tcg_id)
-        ;({ error } = await put(rows.map(({ tcg_id, tcg_image, obtained_at, final_at, ...r }) => r)))
-        if (!error && linked) error = new Error('tcg schema')
+      // Si la base de datos aún no tiene las columnas nuevas (falta volver a ejecutar schema.sql), se guarda lo
+      // demás sin ellas, y se avisa si se ha perdido un enlace o una carta que se busca.
+      let list = rows, lost = null, { error } = await put(list)
+      for (let missing; error && (missing = NEWER.find(([names, [k]]) => names.test(error.message || '') && k in list[0]));) {
+        const [, keys, warn] = missing
+        if (warn && rows.some((r) => r[keys[0]])) lost = new Error(warn)
+        list = list.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !keys.includes(k))))
+        ;({ error } = await put(list))
       }
-      if (error) throw error
+      if (error || lost) throw error || lost
     }
   })
   queue = job.catch(() => {})
@@ -84,6 +90,7 @@ const ERRORS = [
   [/provider is not enabled|unsupported provider/i, 'err.provider'],
   [/not authorized|sending.*email/i, 'err.mail'],
   [/tcg schema/, 'err.tcgSchema'],
+  [/want schema/, 'err.wantSchema'],
   [/profiles_username_key|profiles_username_reserved|duplicate key/i, 'err.taken'],
   [/profiles_display_name_clean/, 'err.display'],
   [/payload too large|exceeded the maximum|mime type|row-level security.*objects|new row violates/i, 'err.photo'],

@@ -8,9 +8,11 @@ import { slotsFor, tally } from '../src/model.js'
 import { setLang } from '../src/i18n.js'
 
 test('exportar e importar conserva los datos', async () => {
-  const a = parseSheets([{ data: [['Nº', 'Nombre', 'Obtenida', 'Definitiva', 'Set', 'Año', 'Cambiar funda', 'Carta TCGdex', 'Imagen TCGdex'],
-    [1, 'Bulbasaur', 'Sí', 'Sí', 'Jungle', 1999, null, 'base2-1', 'https://assets.tcgdex.net/en/base/base2/1'], [58, 'Growlithe de Hissui', 'Sí', null, null, null, 'Sí'], [2, 'Ivysaur'], [9999, 'Nadie', 'Sí']] }])
-  assert.equal(a.cards.length, 2)
+  const a = parseSheets([{ data: [['Nº', 'Nombre', 'Obtenida', 'Definitiva', 'Set', 'Año', 'Cambiar funda', 'Carta TCGdex', 'Imagen TCGdex', 'Carta que busco (TCGdex)', 'Carta que busco (imagen)', 'Carta que busco'],
+    [1, 'Bulbasaur', 'Sí', 'Sí', 'Jungle', 1999, null, 'base2-1', 'https://assets.tcgdex.net/en/base/base2/1'], [4, 'Charmander', null, null, null, null, null, null, null, 'base1-46', 'https://assets.tcgdex.net/en/base/base1/46', 'Base Set · 46/102'],
+    [58, 'Growlithe de Hissui', 'Sí', null, null, null, 'Sí'], [2, 'Ivysaur'], [9999, 'Nadie', 'Sí']] }])
+  assert.equal(a.cards.length, 3)
+  assert.equal(a.cards[1].want_id, 'base1-46')
   assert.deepEqual(a.unknown, ['Nadie'])
   const cards = Object.fromEntries(a.cards.map((c) => [c.item_id, c]))
   const blob = await write(toRows(cards), { sheet: 'Colección' }).toBlob()

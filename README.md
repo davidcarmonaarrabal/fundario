@@ -25,7 +25,7 @@ Fundario tracks one goal: owning a card of every Pokémon. Each sleeve is **miss
 - **Album**: browse by generation, illustrator, year, era, set, category or language, and update many cards at once.
 - **Binder**: see your collection as a physical binder, from 2×2 to 4×4 pages, and save any page as an image.
 - **Real cards**: look up the exact card you own on [TCGdex](https://tcgdex.dev) to fill in its details and show its picture.
-- **To find**: a list of everything you still need.
+- **To find**: a list of everything you still need, with the exact artwork you want for each Pokémon.
 - **Stats**: progress by generation and over time.
 - **Sharing**: a read-only link to your collection, or add friends, see each other's and get news of the cards they add. Your notes stay private.
 - **Excel**: import and export your whole album.

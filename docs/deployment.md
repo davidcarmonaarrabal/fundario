@@ -14,7 +14,7 @@ The schema also creates the `avatars` bucket and its permissions. If Supabase do
 
 ### Updating an existing database
 
-Run `supabase/schema.sql` again. TCGdex links, sharing, progress over time and bulk selection and friends' news all need the current version. Until the TCGdex columns exist, the app saves everything else and warns that the link was not saved.
+Run `supabase/schema.sql` again. TCGdex links, sharing, progress over time and bulk selection, friends' news and wanted cards all need the current version. Until the TCGdex columns exist, the app saves everything else and warns that the link was not saved.
 
 ## 2. Google sign-in
 

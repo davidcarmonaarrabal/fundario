@@ -66,11 +66,13 @@ test('permisos de la base de datos', async (t) => {
   })
   await t.test('compartir: el enlace enseña la colección sin notas, y nada más', async () => {
     await as(A, `update public.cards set notes='privado', annotation='privada' where item_id='0001-bulbasaur'`)
+    await assert.rejects(as(A, `update public.cards set want_id='x', want_image='https://malicioso.example/x'`), /check constraint/)
+    await as(A, `update public.cards set want_id='base1-44', want_image='https://assets.tcgdex.net/en/base/base1/44', want_info='Base Set' where item_id='0001-bulbasaur'`)
     const token = (await as(A, 'insert into public.shares default values returning token')).rows[0].token
     const got = (await as(null, `select public.shared_collection('${token}') as c`, 'anon')).rows[0].c
     assert.ok(got.cards.length >= 1)
     assert.ok(got.cards.every((c) => !('notes' in c) && !('annotation' in c)), 'sin notas ni anotaciones')
-    assert.ok(got.cards.some((c) => c.item_id === '0001-bulbasaur' && c.obtained))
+    assert.ok(got.cards.some((c) => c.item_id === '0001-bulbasaur' && c.obtained && c.want_id === 'base1-44'), 'con la carta que busca')
     assert.equal((await as(null, `select public.shared_collection('${'0'.repeat(8)}-0000-0000-0000-${'0'.repeat(12)}') as c`, 'anon')).rows[0].c, null, 'un código inventado no da nada')
     await assert.rejects(as(null, 'select * from public.shares', 'anon'), /permission denied/)
     assert.equal((await as(B, 'select * from public.shares')).rows.length, 0, 'nadie ve el enlace de otro')

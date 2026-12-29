@@ -1,10 +1,24 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { ITEMS, artOf, binderPages, binderSize, cleanCard, history, slotsFor, stamp, tally } from '../src/model.js'
+import { ITEMS, artOf, binderPages, binderSize, cleanCard, history, pickItem, slotsFor, stamp, tally, wantOf } from '../src/model.js'
 
 const ids = (slots) => slots.flatMap((s) => s.items.map((i) => i.id))
 const slotOf = (slots, num) => slots.filter((s) => s.num === num)
+
+test('carta que se busca', () => {
+  const want = { want_id: 'base1-44', want_image: 'https://assets.tcgdex.net/en/base/base1/44', want_info: 'Base Set · 44/102' }
+  const c = cleanCard({ item_id: '0001-bulbasaur', ...want })
+  assert.deepEqual(wantOf(c), { id: want.want_id, image: want.want_image, info: want.want_info })
+  assert.equal(c.obtained, false, 'buscarla no es tenerla')
+  assert.equal(wantOf({ ...c, obtained: true, final: true }), null, 'con la definitiva ya no se busca')
+  assert.equal(cleanCard({ item_id: 'x', ...want, want_image: 'https://malicioso.example/x' }).want_id, null)
+  // En una casilla de varias formas manda la que tiene carta elegida, salvo que haya otra conseguida.
+  const slot = slotOf(slotsFor({ alt: false }), 412)[0], [a, b] = slot.items.map((i) => i.id)
+  assert.equal(pickItem(slot, {}).id, a)
+  assert.equal(pickItem(slot, { [b]: { ...c, item_id: b } }).id, b)
+  assert.equal(pickItem(slot, { [a]: { obtained: true }, [b]: { ...c, item_id: b } }).id, a)
+})
 
 test('con todo activado cuenta cada carta del catálogo', () => {
   const all = slotsFor({})

@@ -8,6 +8,7 @@ const COLUMNS = [
   ['language', 'Idioma', 'Language'], ['year', 'Año', 'Year'], ['artist', 'Artista', 'Illustrator'],
   ['change_sleeve', 'Cambiar funda', 'Change sleeve'], ['notes', 'Notas', 'Notes'],
   ['tcg_id', 'Carta TCGdex', 'TCGdex card'], ['tcg_image', 'Imagen TCGdex', 'TCGdex image'],
+  ['want_info', 'Carta que busco', 'Card I want'], ['want_id', 'Carta que busco (TCGdex)', 'Card I want (TCGdex)'], ['want_image', 'Carta que busco (imagen)', 'Card I want (image)'],
 ]
 const FIXED = { es: ['Gen', 'Nº', 'Nombre', 'Forma', 'Estado'], en: ['Gen', 'Nº', 'Name', 'Form', 'Status'] }
 const BOOL = new Set(['obtained', 'final', 'change_sleeve'])
@@ -66,7 +67,7 @@ export function toRows(cards) {
 
 export async function exportFile(cards) {
   const { default: write } = await import('write-excel-file/universal-single-thread')
-  const widths = [6, 7, 30, 12, 12, 11, 11, 22, 26, 18, 28, 14, 12, 8, 22, 10, 30, 16, 44]
+  const widths = [6, 7, 30, 12, 12, 11, 11, 22, 26, 18, 28, 14, 12, 8, 22, 10, 30, 16, 44, 36, 16, 44]
   const blob = await write(toRows(cards), { sheet: t('excel.sheet'), stickyRowsCount: 1, columns: widths.map((width) => ({ width })) }).toBlob()
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: t('excel.file') })
   a.click()

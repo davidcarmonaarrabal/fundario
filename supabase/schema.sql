@@ -31,6 +31,13 @@ alter table public.cards add column if not exists tcg_id text check (char_length
 alter table public.cards add column if not exists tcg_image text
   check (char_length(tcg_image) <= 200 and tcg_image ~ '^https://assets\.tcgdex\.net/[A-Za-z0-9._/-]+$');
 
+-- Carta que se busca para una casilla que falta o se quiere mejorar: la de TCGdex, su imagen y sus datos (set,
+-- numeración e ilustrador). Va aparte de la que ya se tiene (añadido después).
+alter table public.cards add column if not exists want_id text check (char_length(want_id) <= 60);
+alter table public.cards add column if not exists want_image text
+  check (char_length(want_image) <= 200 and want_image ~ '^https://assets\.tcgdex\.net/[A-Za-z0-9._/-]+$');
+alter table public.cards add column if not exists want_info text check (char_length(want_info) <= 160);
+
 -- Historial: cuándo se consiguió cada carta y cuándo pasó a definitiva (añadido después).
 alter table public.cards add column if not exists obtained_at timestamptz;
 alter table public.cards add column if not exists final_at timestamptz;
@@ -116,6 +123,7 @@ language sql stable security definer set search_path = '' as $$
       'item_id', c.item_id, 'obtained', c.obtained, 'final', c.final, 'change_sleeve', c.change_sleeve,
       'set_name', c.set_name, 'number', c.number, 'era', c.era, 'category', c.category, 'language', c.language,
       'year', c.year, 'artist', c.artist, 'tcg_id', c.tcg_id, 'tcg_image', c.tcg_image,
+      'want_id', c.want_id, 'want_image', c.want_image, 'want_info', c.want_info,
       'obtained_at', c.obtained_at, 'final_at', c.final_at))
       from public.cards c where c.user_id = p_user), '[]'::jsonb))
 $$;

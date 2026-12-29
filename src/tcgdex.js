@@ -54,6 +54,9 @@ export async function search(name, lang, signal) {
     .sort((a, b) => (b.name.toLowerCase().startsWith(exact) - a.name.toLowerCase().startsWith(exact)))
 }
 
+// El idioma de la edición, que va en la dirección de la imagen (…tcgdex.net/en/sv/…).
+export const imageLang = (base) => (validImage(base) ? base.slice(ASSETS.length).split('/')[0] : 'en')
+
 // Los datos de la carta elegida, con los nombres de campo de la ficha.
 export async function details(id, lang, signal) {
   const card = await get(`${API}/${lang}/cards/${encodeURIComponent(id)}`, signal)

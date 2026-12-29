@@ -1,23 +1,27 @@
 import { useDeferredValue, useMemo, useState } from 'react'
-import { GENS, artOf, pickItem, slotCard, slotState } from './model.js'
+import { GENS, artOf, pickItem, slotCard, slotState, wantOf } from './model.js'
 import { formName, slotName, t } from './i18n.js'
 import { matches, subtitle } from './Album.jsx'
+import { cardImage } from './tcgdex.js'
+import Viewer from './Viewer.jsx'
 
-const VIEWS = [['both', 'hunt.both'], ['falta', 'view.falta'], ['mejorable', 'view.mejorable']]
+const VIEWS = [['both', 'hunt.both'], ['falta', 'view.falta'], ['mejorable', 'view.mejorable'], ['want', 'want.view']]
 
 // Pendientes: solo lo que falta o se puede mejorar, en una lista compacta para llevar a la tienda.
-// Sin onOpen ni onCycle (colección compartida) la lista es de solo lectura.
+// Si se ha elegido una carta concreta, sale su imagen y sus datos.
+// Sin onOpen ni onCycle (colección compartida) la lista es de solo lectura, y al tocar se ve en grande la que busca.
 export default function Hunt({ slots, cards, onOpen, onCycle }) {
   const [q, setQ] = useState('')
   const [gen, setGen] = useState(0)
   const [view, setView] = useState('both')
   const [form, setForm] = useState('')
+  const [viewing, setViewing] = useState(null)
   const query = useDeferredValue(q.trim())
   const forms = useMemo(() => [...new Set(slots.map((s) => s.form))], [slots])
 
   const list = useMemo(() => slots.filter((s) => {
     const st = slotState(s, cards)
-    return st !== 'definitiva' && (view === 'both' || st === view) &&
+    return st !== 'definitiva' && (view === 'both' || (view === 'want' ? !!wantOf(slotCard(s, cards)) : st === view)) &&
       (!gen || s.gen === gen) && (!form || s.form === form) && matches(s, query)
   }), [slots, cards, view, gen, form, query])
 
@@ -45,14 +49,16 @@ export default function Hunt({ slots, cards, onOpen, onCycle }) {
           {list.map((s) => {
             const st = slotState(s, cards), card = slotCard(s, cards), name = slotName(s)
             const now = [card?.set_name, card?.language].filter(Boolean).join(' · ')
-            const sub = subtitle(s, card, cards), img = artOf(pickItem(s, cards), card)
+            const sub = subtitle(s, card, cards), want = wantOf(card), img = cardImage(want?.image) || artOf(pickItem(s, cards), card)
+            const press = onOpen ? () => onOpen(s.id) : want ? () => setViewing({ id: s.id, name, image: want.image, caption: want.info }) : undefined
             return (
-              <li key={s.id} className={st}>
-                <Row className="row" onClick={onOpen && (() => onOpen(s.id))} aria-label={onOpen ? t('album.open', { name }) : undefined}>
-                  <span className="thumb">{img && <img src={img} alt="" width="48" height="48" loading="lazy" decoding="async" crossOrigin={card?.tcg_image ? 'anonymous' : undefined} />}</span>
+              <li key={s.id} className={st + (want ? ' wanted' : '')}>
+                <Row className="row" onClick={press} aria-label={onOpen ? t('album.open', { name }) : want ? t('want.see', { name }) : undefined}>
+                  <span className="thumb">{img && <img src={img} alt="" width="48" height="48" loading="lazy" decoding="async" crossOrigin={want || card?.tcg_image ? 'anonymous' : undefined} />}</span>
                   <span className="num">{String(s.num).padStart(4, '0')}</span>
                   <span className="who"><strong>{name}</strong>
                     <small>{[sub !== card?.set_name && sub, now && t('hunt.current', { what: now })].filter(Boolean).join(' · ')}</small>
+                    {want && <small className="want-info">{t(onOpen ? 'want.mine' : 'want.theirs', { what: want.info || want.id })}</small>}
                   </span>
                 </Row>
                 {onCycle
@@ -62,7 +68,8 @@ export default function Hunt({ slots, cards, onOpen, onCycle }) {
             )
           })}
         </ul>
-      ) : <p className="empty">{t('hunt.done')}</p>}
+      ) : <p className="empty">{t(view === 'want' && !query ? (onOpen ? 'want.none' : 'want.noneShared') : 'hunt.done')}</p>}
+      {viewing && <Viewer list={[viewing]} close={() => setViewing(null)} />}
     </div>
   )
 }
