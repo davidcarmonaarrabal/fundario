@@ -5,6 +5,7 @@ import { getLang, nameOf, t } from './i18n.js'
 import Avatar from './Avatar.jsx'
 
 const FIRST = 5
+const PAGE = 9 // Cartas por página, de 3 en 3 como en una carpeta
 
 // Hoy, ayer o la fecha. El día llega como AAAA-MM-DD, ya en la hora de quien mira.
 export function dayLabel(day, lang, now = new Date()) {
@@ -67,20 +68,35 @@ function Entry({ n }) {
       {open && (data === undefined ? <p className="soft" role="status">{t('busy')}</p>
         : data === false ? <p className="error" role="alert">{t('news.fail')}</p>
         : !data?.items.length ? <p className="soft">{t('news.gone')}</p>
-        : (
-          <ul className="news-cards">
-            {data.items.map((i, k) => {
-              const card = data.cards[i.id], img = artOf(i, card)
-              return (
-                <li key={i.id} className={stateOf(card)} style={{ '--k': Math.min(k, 20) }}>
-                  <span className="num">{String(i.num).padStart(4, '0')}</span>
-                  {img && <img className={card.tcg_image ? 'real' : ''} src={img} alt="" loading="lazy" decoding="async" crossOrigin={card.tcg_image ? 'anonymous' : undefined} />}
-                  <b>{nameOf(i)}</b>
-                </li>
-              )
-            })}
-          </ul>
-        ))}
+        : <Cards {...data} />)}
     </li>
+  )
+}
+
+function Cards({ cards, items }) {
+  const [page, setPage] = useState(0)
+  const pages = Math.ceil(items.length / PAGE)
+  return (
+    <>
+      <ul key={page} className="news-cards">
+        {items.slice(page * PAGE, (page + 1) * PAGE).map((i, k) => {
+          const card = cards[i.id], img = artOf(i, card)
+          return (
+            <li key={i.id} className={stateOf(card)} style={{ '--k': k }}>
+              <span className="num">{String(i.num).padStart(4, '0')}</span>
+              {img && <img className={card.tcg_image ? 'real' : ''} src={img} alt="" decoding="async" crossOrigin={card.tcg_image ? 'anonymous' : undefined} />}
+              <b>{nameOf(i)}</b>
+            </li>
+          )
+        })}
+      </ul>
+      {pages > 1 && (
+        <div className="news-pages">
+          <button className="ghost" aria-label={t('binder.prev')} disabled={page === 0} onClick={() => setPage(page - 1)}>‹</button>
+          <span role="status">{t('binder.of', { p: page + 1, n: pages })}</span>
+          <button className="ghost" aria-label={t('binder.next')} disabled={page === pages - 1} onClick={() => setPage(page + 1)}>›</button>
+        </div>
+      )}
+    </>
   )
 }

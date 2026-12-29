@@ -86,7 +86,7 @@ Page formats are 2×2, 3×3, 4×2, 3×4, 4×3 and 4×4 (columns × rows), and ea
 
 - **Profile** (`/perfil`): a unique username (3 to 20 lowercase letters, numbers or `_`), a display name and a photo. The browser crops the photo and reduces it to 256 px (`src/photo.js`); it is stored in the `avatars` bucket of Supabase Storage, inside each account's folder.
 - **Friends**: people are found by the start of their username and sent a request. Once it is accepted, each can see the other's collection at `/amigos/<username>`, without notes or annotations.
-- **News**: the profile page lists how many cards each friend added per day over the last 30 days (`friends_news`), and "See" shows which ones (`src/News.jsx`). Days follow the viewer's time zone.
+- **News**: the profile page lists how many cards each friend added per day over the last 30 days (`friends_news`), and "See" shows which ones, nine per page (`src/News.jsx`). Days follow the viewer's time zone.
 - **Permissions**: the database decides who sees what, through the `profiles` and `friendships` tables and the `befriend`, `unfriend`, `my_friends`, `search_profiles`, `friend_collection` and `friends_news` functions.
 
 ## Security
