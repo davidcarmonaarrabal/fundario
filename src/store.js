@@ -194,6 +194,9 @@ export async function removeAvatar(old) {
 const rpc = async (fn, args) => { const { data, error } = await sb.rpc(fn, args); if (error) throw error; return data }
 export const searchProfiles = (q) => rpc('search_profiles', { p_query: q.trim().toLowerCase() })
 export const myFriends = () => rpc('my_friends')
+// Cartas nuevas de los amigos, por persona y día. null: la base de datos aún no tiene la función.
+export const friendsNews = () => rpc('friends_news', { p_offset: new Date().getTimezoneOffset() })
+  .catch((e) => { if (e?.code === 'PGRST202') return null; throw e })
 export const befriend = (name) => rpc('befriend', { p_username: name })
 export const unfriend = (name) => rpc('unfriend', { p_username: name })
 export async function loadFriend(name) {

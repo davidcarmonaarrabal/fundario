@@ -3,6 +3,7 @@ import { DEMO, USERNAME, befriend, explain, removeAvatar, saveProfile, searchPro
 import { squarePhoto } from './photo.js'
 import { t } from './i18n.js'
 import Avatar from './Avatar.jsx'
+import News from './News.jsx'
 
 // Perfil: tu nombre de usuario y tu foto, tus amigos, las solicitudes y el buscador.
 export default function Profile({ profile, setProfile, friends, reload, say, go, online }) {
@@ -153,6 +154,7 @@ function Friends({ friends, reload, say, go, online }) {
           </ul>
         </section>
       )}
+      {accepted.length > 0 && <News key={accepted.map((f) => f.username).join()} />}
       <section>
         <h2>{t('friends.title')}</h2>
         {friends === null ? <p className="soft">{t('busy')}</p>

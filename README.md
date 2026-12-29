@@ -27,7 +27,7 @@ Fundario tracks one goal: owning a card of every Pokémon. Each sleeve is **miss
 - **Real cards**: look up the exact card you own on [TCGdex](https://tcgdex.dev) to fill in its details and show its picture.
 - **To find**: a list of everything you still need.
 - **Stats**: progress by generation and over time.
-- **Sharing**: a read-only link to your collection, or add friends and see each other's. Your notes stay private.
+- **Sharing**: a read-only link to your collection, or add friends, see each other's and get news of the cards they add. Your notes stay private.
 - **Excel**: import and export your whole album.
 - **Guided tour**: a short walkthrough for new users, which you can replay from Settings.
 - **Phone and desktop**: installable, in English and Spanish, with light and dark themes.

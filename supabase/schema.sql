@@ -288,6 +288,26 @@ $$;
 revoke execute on function public.friend_collection(text) from public, anon;
 grant execute on function public.friend_collection(text) to authenticated;
 
+-- Novedades de los amigos: cuántas cartas ha conseguido cada uno cada día, en los últimos 30 días (las 40 más
+-- recientes). Solo de amistades aceptadas. Los días son los de quien mira: p_offset son los minutos que da
+-- getTimezoneOffset() en su navegador. Qué cartas son se ve con friend_collection, entre first_at y last_at.
+create or replace function public.friends_news(p_offset int default 0)
+returns table (username text, display_name text, avatar_path text, day date, total int, first_at timestamptz, last_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select p.username, p.display_name, p.avatar_path, d.day, count(*)::int, min(c.obtained_at), max(c.obtained_at)
+  from public.friendships f
+  join public.profiles p on p.user_id = case when f.requester = (select auth.uid()) then f.addressee else f.requester end
+  join public.cards c on c.user_id = p.user_id and c.obtained and c.obtained_at > now() - interval '30 days'
+  cross join lateral (select ((c.obtained_at at time zone 'UTC')
+    - make_interval(mins => greatest(-840, least(840, coalesce(p_offset, 0)))))::date as day) d
+  where f.status = 'accepted' and (select auth.uid()) in (f.requester, f.addressee)
+  group by p.username, p.display_name, p.avatar_path, d.day
+  order by max(c.obtained_at) desc, p.username
+  limit 40
+$$;
+revoke execute on function public.friends_news(int) from public, anon;
+grant execute on function public.friends_news(int) to authenticated;
+
 -- Fotos de perfil en Supabase Storage: se ven con el enlace, y cada persona solo sube, ve en la lista y borra
 -- archivos de su carpeta (<su id>/foto-....webp o .jpg), como mucho 5 a la vez (para no llenar el espacio).
 -- Se salta si no hay Storage (por ejemplo, en las pruebas).

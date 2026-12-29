@@ -135,8 +135,25 @@ test('permisos de la base de datos', async (t) => {
     assert.equal(await ask(A, 'nadie'), 'none')
     await as(C, `select public.unfriend('ash_k')`)
     assert.ok(await friendOf(B, 'ash_k'), 'un tercero no rompe la amistad')
+    // Novedades: cuántas cartas por amigo y día, solo entre amigos.
+    const news = async (uid, off = 0) => (await as(uid, `select username, day::text as day, total, first_at, last_at from public.friends_news(${off})`)).rows
+    await as(A, 'delete from public.cards')
+    await db.exec(`insert into public.cards(user_id, item_id, obtained, obtained_at) values
+      ('${A}', '0001-bulbasaur', true, date_trunc('day', now(), 'UTC') - interval '2 days' + interval '10 hours'),
+      ('${A}', '0002-ivysaur', true, date_trunc('day', now(), 'UTC') - interval '2 days' + interval '23 hours 30 minutes'),
+      ('${A}', '0004-charmander', true, date_trunc('day', now(), 'UTC') - interval '5 days' + interval '10 hours'),
+      ('${A}', '0005-charmeleon', true, now() - interval '40 days'), ('${A}', '0007-squirtle', false, null)`)
+    const seen = await news(B)
+    assert.deepEqual(seen.map((n) => [n.username, n.total]), [['ash_k', 2], ['ash_k', 1]], 'agrupa por día, sin las antiguas ni las que faltan')
+    assert.ok(seen[0].first_at < seen[0].last_at)
+    assert.deepEqual((await news(B, -60)).map((n) => n.total), [1, 1, 1], 'el día es el de quien mira')
+    assert.equal((await news(B, 99999999)).length > 0, true, 'un desfase absurdo no rompe nada')
+    assert.deepEqual(await news(A), [], 'las propias no salen')
+    assert.deepEqual(await news(C), [], 'quien no es amigo no ve nada')
+    await assert.rejects(as(null, 'select * from public.friends_news(0)', 'anon'), /permission denied/)
     await as(B, `select public.unfriend('ash_k')`)
     assert.equal(await friendOf(B, 'ash_k'), null)
+    assert.deepEqual(await news(B), [], 'al dejar de ser amigos desaparecen')
     assert.equal(await friendOf(A, 'misty'), null)
   })
   await t.test('amigos: una solicitud rechazada no se puede repetir', async () => {

@@ -511,3 +511,11 @@ dl{gap:12px 20px}
 .tour-skip{min-height:44px;padding:.55rem .6rem;border:0;background:none;color:var(--link);font-weight:650}
 @media(max-width:359px){.tour-actions .primary{flex:1 0 100%}}
 @media(prefers-reduced-motion:reduce){.tour *,.tour *::before{animation:none!important;transition:none!important}}
+/* Novedades de los amigos */
+.news{border-top:1px solid var(--line)}.news:first-child{border-top:0}
+.news-text{flex:1 1 140px;min-width:0;display:grid;overflow-wrap:anywhere}.news-text small{color:var(--soft)}
+.news-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;padding:4px 0 16px}
+.news-cards li{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:9px;background:var(--green);color:var(--on);text-align:center;animation:tour-in .35s calc(var(--k)*.025s) ease-out backwards}
+.news-cards li.definitiva{background:var(--gold)}
+.news-cards .num{font-stretch:118%;font-weight:750;font-size:.85rem}.news-cards img{width:72px;height:72px;object-fit:contain}.news-cards img.real{height:100px}
+.news-cards b{margin-top:auto;font-size:.78rem;line-height:1.15;overflow-wrap:anywhere}
