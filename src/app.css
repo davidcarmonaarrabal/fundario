@@ -67,6 +67,7 @@ dialog header .art.real{width:auto;height:150px;aspect-ratio:245/337;margin:-10p
 .tcg{margin:0 0 18px;padding:12px 14px;border:1px solid var(--line);border-radius:10px}.tcg>p{margin:0 0 8px}
 .tcg-actions{display:flex;flex-wrap:wrap;gap:8px}.tcg-actions .ghost{min-height:40px;padding:.35rem .9rem}
 .finder{margin-top:12px}.finder-bar{display:grid;grid-template-columns:minmax(0,1fr) 130px auto;gap:8px}
+.finder-note{margin:10px 0 0;padding:.5rem .7rem;border-radius:8px;background:light-dark(#f4eff5,#2e2433);font-size:.85rem;line-height:1.4}
 .finder-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;max-height:min(52dvh,460px);overflow-y:auto;padding:4px}
 .finder-grid button{display:grid;gap:4px;width:100%;padding:4px;border:1px solid transparent;border-radius:8px;background:none;text-align:start}
 .finder-grid button:hover{border-color:var(--line);background:light-dark(#f4eff5,#2e2433)}

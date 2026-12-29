@@ -186,6 +186,7 @@ function Finder({ names, lang: lang0, found, pick }) {
         </select>
         <button type="button" className="ghost" onClick={() => run()}>{t('tcg.search')}</button>
       </div>
+      <p className="finder-note">{t('tcg.limits')}</p>
       <p className="soft" role="status">
         {state.status === 'loading' ? t('busy')
           : state.status === 'picking' ? t('tcg.picking')
