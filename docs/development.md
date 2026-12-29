@@ -6,6 +6,8 @@ React and Vite on the front end, Supabase (Postgres, Auth and Storage) behind it
 
 `npm test` checks the database permissions against a test Postgres, the collection logic, and Excel import and export.
 
+GitHub Actions runs the tests and the build on every push to `main` and on every pull request (`.github/workflows/pruebas.yml`).
+
 ## Where things are
 
 | File | What it does |

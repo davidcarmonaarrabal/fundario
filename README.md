@@ -6,6 +6,7 @@
 
 **Complete the National Pokédex in Pokémon TCG cards, sleeve by sleeve.**
 
+[![Tests](https://github.com/davidcarmonaarrabal/fundario/actions/workflows/pruebas.yml/badge.svg)](https://github.com/davidcarmonaarrabal/fundario/actions/workflows/pruebas.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-43214a)](LICENSE)
 ![React 19](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white)
 ![Vite 8](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)

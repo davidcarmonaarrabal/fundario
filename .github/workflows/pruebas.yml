@@ -1,0 +1,41 @@
+# Pruebas y compilación en cada subida a main y en cada pull request.
+# Si algo falla, GitHub avisa por correo a quien ha subido el cambio.
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Solo necesita leer el código, y si llega otra subida se cancela la comprobación anterior.
+permissions:
+  contents: read
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  comprobar:
+    name: ${{ matrix.nombre }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nombre: Pruebas
+            orden: npm test
+          # Sin variables de Supabase se compila en modo demo: no hace falta ninguna clave.
+          - nombre: Compilación
+            orden: npm run build
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: ${{ matrix.orden }}
