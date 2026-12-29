@@ -6,6 +6,7 @@ import Album from './Album.jsx'
 import { withTransition } from './motion.js'
 import Logo from './Logo.jsx'
 import Avatar from './Avatar.jsx'
+import { InstallBanner } from './Install.jsx'
 
 // Cada pantalla se descarga cuando hace falta; el álbum, que es la primera, va en el archivo principal.
 // Con la app ya abierta, el resto se descarga en segundo plano para que cambiar de pestaña sea inmediato.
@@ -108,7 +109,7 @@ export default function App() {
   if (LEGAL.includes(path)) return <Suspense fallback={<Opening />}><Legal page={path} go={go} /></Suspense>
   if (user === undefined) return <Opening />
   if (recovering) return <Suspense fallback={<Opening />}><NewPassword done={() => setRecovering(false)} /></Suspense>
-  if (!user) return <Suspense fallback={<Opening />}><Auth go={go} prefs={prefs} changePrefs={changePrefs} demo={() => { keep(DEMO_USER, cached('demo')); setUser(DEMO_USER) }} /></Suspense>
+  if (!user) return <Suspense fallback={<Opening />}><InstallBanner /><Auth go={go} prefs={prefs} changePrefs={changePrefs} demo={() => { keep(DEMO_USER, cached('demo')); setUser(DEMO_USER) }} /></Suspense>
   return <Home key={user.id} user={user} path={OLD[path] || path} go={go} show={show} prefs={prefs} changePrefs={changePrefs}
     leave={() => { forget(user.id); setUser(null); go('/') }} />
 }
@@ -223,6 +224,7 @@ function Home({ user, path, go, show, prefs, changePrefs, leave }) {
       </header>
       {DEMO && <p className="notice">{t('notice.demo')}</p>}
       {status === 'offline' && <p className="notice" role="status">{t('notice.offline')}</p>}
+      {!tour && <InstallBanner />}
       <main>
         <Suspense fallback={null}>
         {page === '/' && <Album slots={slots} cards={cards} lang={prefs.lang} onOpen={setOpen} onCycle={cycle} onBulk={bulk} />}

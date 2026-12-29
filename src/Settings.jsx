@@ -3,6 +3,7 @@ import { exportFile, readFile } from './excel.js'
 import { DEMO, createShare, deleteShare, explain, forget, getShare, removeAllAvatars, sb, shareUrl } from './store.js'
 import { OPTIONS } from './model.js'
 import { LANGS, t } from './i18n.js'
+import { InstallSection } from './Install.jsx'
 
 const PREVIEW = import.meta.env.MODE === 'preview'
 const THEMES = ['auto', 'light', 'dark']
@@ -66,6 +67,7 @@ export default function Settings({ profile, user, cards, save, say, go, leave, c
           ))}
         </fieldset>
       </section>
+      <InstallSection />
       <section>
         <h2>{t('tour.title')}</h2>
         <p>{t('tour.lead')}</p>

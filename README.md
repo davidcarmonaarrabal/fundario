@@ -59,6 +59,8 @@ With nothing configured, it opens in **demo mode**: no accounts, and your data s
 
 ## Install it on your phone
 
+On a phone, the app offers to install itself. You can also do it by hand:
+
 - **Android (Chrome)**: menu > **Install app**.
 - **iPhone (Safari)**: Share > **Add to Home Screen**.
 
