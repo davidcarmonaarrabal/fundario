@@ -13,7 +13,7 @@ const PARTS = {
   auth: () => import('./Auth.jsx'), binder: () => import('./Binder.jsx'), hunt: () => import('./Hunt.jsx'),
   progress: () => import('./Progress.jsx'), settings: () => import('./Settings.jsx'), card: () => import('./Card.jsx'),
   legal: () => import('./Legal.jsx'), shared: () => import('./Shared.jsx'),
-  profile: () => import('./Profile.jsx'), friend: () => import('./Friend.jsx'),
+  profile: () => import('./Profile.jsx'), friend: () => import('./Friend.jsx'), tour: () => import('./Tour.jsx'),
 }
 const Auth = lazy(PARTS.auth)
 const NewPassword = lazy(() => PARTS.auth().then((m) => ({ default: m.NewPassword })))
@@ -26,6 +26,7 @@ const Legal = lazy(PARTS.legal)
 const Shared = lazy(PARTS.shared)
 const Profile = lazy(PARTS.profile)
 const Friend = lazy(PARTS.friend)
+const Tour = lazy(PARTS.tour)
 // Colección de un amigo: /amigos/<nombre de usuario>
 const FRIEND = /^\/amigos\/([a-z0-9_]{3,20})\/?$/i
 // Enlace de colección compartida: /c/<código>
@@ -58,11 +59,13 @@ export function usePath() {
     if (!PREVIEW) history.pushState(null, '', p)
     withTransition(() => { set(p); scrollTo(0, 0) })
   }, [])
-  return [path, go]
+  // Para la guía: cambia de pantalla sin llenar el historial del navegador.
+  const show = useCallback((p) => { if (!PREVIEW) history.replaceState(null, '', p); set(p) }, [])
+  return [path, go, show]
 }
 
 export default function App() {
-  const [path, go] = usePath()
+  const [path, go, show] = usePath()
   const [user, setUser] = useState(undefined) // undefined: cargando; null: sin sesión
   const [recovering, setRecovering] = useState(false)
   const [prefs, setPrefs] = useState(localPrefs)
@@ -106,11 +109,11 @@ export default function App() {
   if (user === undefined) return <Opening />
   if (recovering) return <Suspense fallback={<Opening />}><NewPassword done={() => setRecovering(false)} /></Suspense>
   if (!user) return <Suspense fallback={<Opening />}><Auth go={go} prefs={prefs} changePrefs={changePrefs} demo={() => { keep(DEMO_USER, cached('demo')); setUser(DEMO_USER) }} /></Suspense>
-  return <Home key={user.id} user={user} path={OLD[path] || path} go={go} prefs={prefs} changePrefs={changePrefs}
+  return <Home key={user.id} user={user} path={OLD[path] || path} go={go} show={show} prefs={prefs} changePrefs={changePrefs}
     leave={() => { forget(user.id); setUser(null); go('/') }} />
 }
 
-function Home({ user, path, go, prefs, changePrefs, leave }) {
+function Home({ user, path, go, show, prefs, changePrefs, leave }) {
   const [cards, setCards] = useState(() => cached(user.id))
   const [status, setStatus] = useState('loading') // loading | ready | offline
   const [open, setOpen] = useState(null)
@@ -152,6 +155,14 @@ function Home({ user, path, go, prefs, changePrefs, leave }) {
   }, [load])
 
   const canEdit = status === 'ready'
+  // La guía sale sola una vez, a quien entra en el álbum y lo tiene vacío. Con cuenta manda lo guardado en ella,
+  // porque en el mismo dispositivo puede haberla visto otra persona. Se repite desde Ajustes.
+  const [tour, setTour] = useState(false)
+  const tourSeen = DEMO ? prefs.tour : user.prefs?.tour
+  useEffect(() => {
+    if (canEdit && !tourSeen && path === '/' && !Object.values(now.current).some(hasData)) setTour(true)
+  }, [canEdit]) // eslint-disable-line react-hooks/exhaustive-deps
+  const endTour = () => { setTour(false); show('/'); scrollTo(0, 0); if (!tourSeen) changePrefs({ tour: true }) }
   const save = useCallback(async (list) => {
     if (!canEdit) { say(t(status === 'offline' ? 'say.offline' : 'say.loading')); return false }
     const clean = list.map((c) => cleanCard(stamp(now.current[c.item_id], cleanCard(c))))
@@ -221,10 +232,11 @@ function Home({ user, path, go, prefs, changePrefs, leave }) {
         {page === '/perfil' && <Profile profile={profile} setProfile={changeProfile} friends={friends} reload={reloadFriends} say={say} go={go} online={canEdit} />}
         {page === 'friend' && <Friend username={friend[1].toLowerCase()} go={go} />}
         {page === '/ajustes' && <Settings profile={profile} user={user} cards={cards} save={save} say={say} go={go} leave={leave} canEdit={canEdit}
-          prefs={prefs} changePrefs={changePrefs} />}
+          prefs={prefs} changePrefs={changePrefs} startTour={() => setTour(true)} />}
         </Suspense>
       </main>
       <Suspense fallback={null}>{slot && <Card key={open} slot={slot} cards={cards} close={() => setOpen((o) => (o === open ? null : o))} save={saveCard} canEdit={canEdit} />}</Suspense>
+      <Suspense fallback={null}>{tour && <Tour page={page} show={show} close={endTour} />}</Suspense>
       <div className="toast-zone" role="status">
         {toast && <div className="toast"><span>{toast.text}</span>{toast.undo && <button onClick={toast.undo}>{t('undo')}</button>}</div>}
       </div>

@@ -93,9 +93,9 @@ const ERRORS = [
 ]
 export const explain = (e) => t(ERRORS.find(([r]) => r.test(e?.message || ''))?.[1] || 'err.other')
 
-// Preferencias: idioma, tema y qué formas cuentan. Se guardan en el dispositivo y, con cuenta, en ella.
+// Preferencias: idioma, tema, qué formas cuentan y si ya se ha visto la guía (tour). Se guardan en el dispositivo y, con cuenta, en ella.
 const PREFS = 'fundario:preferencias'
-export const DEFAULT_PREFS = { lang: defaultLang(), theme: 'auto', alt: true, mega: true, gmax: true, regional: true, binder: '3x3', binderGen: false }
+export const DEFAULT_PREFS = { lang: defaultLang(), theme: 'auto', alt: true, mega: true, gmax: true, regional: true, binder: '3x3', binderGen: false, tour: false }
 const pickPrefs = (p) => Object.fromEntries(Object.keys(DEFAULT_PREFS).filter((k) => p && k in p).map((k) => [k, p[k]]))
 export const localPrefs = () => ({ ...DEFAULT_PREFS, ...pickPrefs(ls.get(PREFS)) })
 export const accountPrefs = (user) => pickPrefs(user?.prefs)

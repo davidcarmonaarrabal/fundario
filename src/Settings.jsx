@@ -7,7 +7,7 @@ import { LANGS, t } from './i18n.js'
 const PREVIEW = import.meta.env.MODE === 'preview'
 const THEMES = ['auto', 'light', 'dark']
 
-export default function Settings({ profile, user, cards, save, say, go, leave, canEdit, prefs, changePrefs }) {
+export default function Settings({ profile, user, cards, save, say, go, leave, canEdit, prefs, changePrefs, startTour }) {
   const [found, setFound] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -65,6 +65,11 @@ export default function Settings({ profile, user, cards, save, say, go, leave, c
             <label key={th}><input type="radio" name="tema" value={th} checked={prefs.theme === th} onChange={() => change({ theme: th })} />{t(`theme.${th}`)}</label>
           ))}
         </fieldset>
+      </section>
+      <section>
+        <h2>{t('tour.title')}</h2>
+        <p>{t('tour.lead')}</p>
+        <button className="ghost" onClick={startTour}>{t('tour.open')}</button>
       </section>
       <section>
         <h2>{t('set.import')}</h2>

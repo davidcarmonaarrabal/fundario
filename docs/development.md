@@ -24,6 +24,7 @@ React and Vite on the front end, Supabase (Postgres, Auth and Storage) behind it
 | `src/Friend.jsx` | A friend's collection |
 | `src/Shared.jsx` | Public page of a shared collection |
 | `src/Collection.jsx` | Read-only view used by shared links and friends |
+| `src/Tour.jsx` | Guided tour for new users. It opens by itself once, on an empty album; the steps are in `STEPS` |
 | `src/tcgdex.js` | Card search on TCGdex |
 | `src/excel.js` | Excel import and export |
 | `src/i18n.js` | Spanish and English texts |
