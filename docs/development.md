@@ -25,6 +25,7 @@ GitHub Actions runs the tests and the build on every push to `main` and on every
 | `src/Profile.jsx` | Profile, friends, requests and search |
 | `src/Friend.jsx` | A friend's collection |
 | `src/News.jsx` | News of the cards friends add |
+| `src/Wanted.jsx` | The specific cards a friend (or a shared collection) is looking for |
 | `src/Shared.jsx` | Public page of a shared collection |
 | `src/Collection.jsx` | Read-only view used by shared links and friends |
 | `src/install.js`, `src/Install.jsx` | Invitation to install the app: a button where the browser allows it, steps on iPhone and iPad |

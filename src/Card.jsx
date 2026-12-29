@@ -69,6 +69,7 @@ export default function Card({ slot, cards, close, save, canEdit }) {
     <div className="tcg want">
       <h3>{t('want.title')}</h3>
       <div className="want-now">
+        {want && s === 'mejorable' && img && <><img className={real ? '' : 'plain'} src={img} alt="" width="74" height="102" crossOrigin={real ? 'anonymous' : undefined} /><span className="want-to" aria-hidden="true">→</span></>}
         {want && <button type="button" onClick={() => setViewing('want')} aria-label={t('tcg.big')}><img src={cardImage(want.image)} alt="" width="74" height="102" crossOrigin="anonymous" /></button>}
         <p className={want ? '' : 'soft'}>{want ? want.info || want.id : t(s === 'falta' ? 'want.lead' : 'want.leadUp')}</p>
       </div>

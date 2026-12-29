@@ -403,7 +403,7 @@ padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -1px 0 #0003}
 .bar nav a{display:grid;justify-items:center;gap:2px;padding:7px 2px 6px;min-height:56px;font-size:.72rem;line-height:1.1;text-align:center;opacity:.78}
 .bar nav a[aria-current]{opacity:1;box-shadow:inset 0 3px var(--gold)}
 .bar nav svg{display:block}
-.bar nav.shared-nav{grid-template-columns:repeat(2,1fr)}
+.bar nav.shared-nav{grid-template-columns:repeat(3,1fr)}
 .me-link{position:absolute;right:12px;top:7px;margin:0}.me-link .avatar{--size:34px !important}
 .profile,.friend{padding-bottom:calc(84px + env(safe-area-inset-bottom))}.person{flex-wrap:wrap}.person-name{flex:1 1 140px}.person-actions{margin-inline-start:auto}.shared-nav a{min-height:52px;font-size:.85rem}
 .album,.binder,.progress,.hunt,.settings,.legal,.solo{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -544,3 +544,23 @@ dl{gap:12px 20px}
 .want-now button{flex:none;padding:0;border:0;background:none;border-radius:6px}.want-now img{display:block;width:74px;height:auto;aspect-ratio:245/337;border-radius:6px}
 .hunt-list .wanted .thumb{width:48px;height:66px}.hunt-list .wanted .thumb img{filter:none;opacity:1;border-radius:4px}
 .row .want-info{color:var(--link);font-weight:600;overflow-wrap:anywhere}
+.want-now>img{flex:none}.want-now>img.plain{object-fit:contain}.want-to{flex:none;font-size:1.4rem;color:var(--soft)}
+/* Mejorable con carta elegida: la que tienes y la que buscas se alternan. :where deja pasar antes la animación de cambio de estado. */
+.upgrade .art{grid-column:1}
+.want-art{opacity:0;animation:want-in 9s 2s ease-in-out infinite}
+:where(.pocket.upgrade) .art:where(:not(.want-art)){animation:want-out 9s 2s ease-in-out infinite}
+.want-tag{grid-row:2;grid-column:1;place-self:end center;z-index:1;padding:.1rem .5rem;border-radius:20px;background:var(--gold);color:var(--on);font-weight:700;font-size:.75rem;line-height:1.4;box-shadow:0 1px 4px #0005;opacity:0;animation:want-in 9s 2s ease-in-out infinite}
+.sleeve .want-art{position:absolute;inset:0;z-index:1}.sleeve .want-tag{position:absolute;bottom:6cqi;left:50%;transform:translateX(-50%);font-size:max(8px,11cqi);padding:0 .5em}.sleeve.upgrade .dot{z-index:2}
+/* Mientras cambia de estado, las tres esperan, para empezar a la vez. */
+li[class*=" to-"] .want-art,li[class*=" to-"] .want-tag{animation:none}
+@keyframes want-in{0%,8%{opacity:0}18%,50%{opacity:1}60%,100%{opacity:0}}
+@keyframes want-out{0%,8%{opacity:1}18%,50%{opacity:0}60%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.want-art{opacity:1}.want-tag{display:none}
+.pocket .want-art{place-self:end;width:42%;height:auto;aspect-ratio:245/337;outline:2px solid var(--gold)}
+.sleeve .want-art{inset:auto 5cqi 5cqi auto;width:42%;height:auto;aspect-ratio:245/337;outline:2px solid var(--gold)}}
+.wanted-view{padding-top:8px}.wanted-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:18px 14px}
+.wanted-cards li{display:flex;flex-direction:column;align-items:flex-start;gap:3px;overflow-wrap:anywhere}.wanted-cards button{width:100%;padding:0;border:0;border-radius:8px;background:none;cursor:zoom-in}
+.wanted-cards img{display:block;width:100%;height:auto;aspect-ratio:245/337;border-radius:8px;background:light-dark(#eee8ef,#2a2030);transition:transform .25s}.wanted-cards button:hover img{transform:translateY(-3px)}
+.wanted-cards strong{margin-top:5px;line-height:1.2}.wanted-cards small{color:var(--soft);line-height:1.3}
+.wanted-why{margin-top:auto;padding:.05rem .55rem;border-radius:20px;background:var(--line);font-size:.78rem;font-weight:600}.wanted-why.mejorable{background:var(--green);color:var(--on)}
+main>.wanted-view,main>.empty{max-width:1200px;margin-inline:auto;padding-inline:16px}

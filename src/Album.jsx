@@ -1,7 +1,8 @@
 import { memo, useCallback, useDeferredValue, useMemo, useState } from 'react'
-import { GENS, STATES, artOf, norm, pickItem, slotCard, slotState, tally } from './model.js'
+import { GENS, STATES, artOf, norm, pickItem, slotCard, slotState, tally, upgradeOf } from './model.js'
 import { formName, nameOf, slotName, t } from './i18n.js'
 import { useSleeved } from './motion.js'
+import { cardImage } from './tcgdex.js'
 
 const VIEWS = ['todas', 'falta', 'mejorable', 'definitiva', 'funda']
 
@@ -105,8 +106,9 @@ export default function Album({ slots, cards, lang, onOpen, onCycle, onBulk }) {
             <h2>{label} <small>{list.length === 1 ? t('album.card') : t('album.cards', { n: list.length })}</small></h2>
             <ul className="pockets">
               {list.map((s) => {
-                const card = slotCard(s, cards)
+                const card = slotCard(s, cards), want = upgradeOf(card)
                 return <Pocket key={s.id} slot={s} state={slotState(s, cards)} sub={subtitle(s, card, cards)} sleeve={isView('funda', s, cards)} img={artOf(pickItem(s, cards), card)} real={!!card?.tcg_image}
+                  want={cardImage(want?.image)} wantInfo={want && (want.info || want.id)}
                   lang={lang} onOpen={picked ? toggle : onOpen} onCycle={onCycle} picking={!!picked} chosen={!!picked?.has(s.id)} />
               })}
             </ul>
@@ -148,13 +150,22 @@ export const subtitle = (slot, card, cards) => {
   return slot.form !== 'Normal' ? formName(slot.form) : ''
 }
 
-const Pocket = memo(function Pocket({ slot, state, sub, sleeve, img, real, onOpen, onCycle, picking, chosen }) {
+// La carta que se busca, encima de la que se tiene: aparece y desaparece poco a poco (sin animaciones, en pequeño en la esquina).
+export const WantArt = ({ src, className, theirs }) => (
+  <>
+    <img className={`${className} want-art`} src={src} alt="" loading="lazy" decoding="async" crossOrigin="anonymous" />
+    <span className="want-tag" aria-hidden="true">{t(theirs ? 'want.tagTheirs' : 'want.tag')}</span>
+  </>
+)
+
+const Pocket = memo(function Pocket({ slot, state, sub, sleeve, img, real, want, wantInfo, onOpen, onCycle, picking, chosen }) {
   const name = slotName(slot), label = t(`state.${state}`), fx = useSleeved(state)
   return (
-    <li className={`pocket ${state}${fx}${chosen ? ' chosen' : ''}`}>
-      <button className="face" onClick={() => onOpen(slot.id)} aria-label={picking ? t('album.pickOne', { name }) : t('album.open', { name })} aria-pressed={picking ? chosen : undefined}>
+    <li className={`pocket ${state}${fx}${want ? ' upgrade' : ''}${chosen ? ' chosen' : ''}`}>
+      <button className="face" onClick={() => onOpen(slot.id)} aria-label={picking ? t('album.pickOne', { name }) : t('album.open', { name }) + (want ? `. ${t('want.mine', { what: wantInfo })}` : '')} aria-pressed={picking ? chosen : undefined}>
         <span className="num">{String(slot.num).padStart(4, '0')}</span>
         {img && <img className={real ? 'art real' : 'art'} src={img} alt="" width="160" height="160" loading="lazy" decoding="async" crossOrigin={real ? 'anonymous' : undefined} />}
+        {want && <WantArt src={want} className="art real" />}
         <strong>{name}</strong>
         <span className="set">{sub}</span>
       </button>

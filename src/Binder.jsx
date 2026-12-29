@@ -1,8 +1,8 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { BINDERS, GENS, binderPages, binderSize, imageOf, pickItem, stateOf } from './model.js'
+import { BINDERS, GENS, binderPages, binderSize, imageOf, pickItem, stateOf, upgradeOf } from './model.js'
 import { cardImage } from './tcgdex.js'
 import { slotName, t } from './i18n.js'
-import { matches } from './Album.jsx'
+import { WantArt, matches } from './Album.jsx'
 import { useSleeved } from './motion.js'
 import Viewer, { captionOf } from './Viewer.jsx'
 import Logo from './Logo.jsx'
@@ -192,10 +192,11 @@ function Sheet({ n, slots, cards, onOpen, side, readOnly }) {
 const Sleeve = memo(function Sleeve({ slot, card, item, onOpen, readOnly }) {
   const state = stateOf(card), fx = useSleeved(state)
   if (!slot) return <li className="sleeve void" aria-hidden="true" />
-  const name = slotName(slot), real = cardImage(card?.tcg_image), art = imageOf(item)
+  const name = slotName(slot), real = cardImage(card?.tcg_image), art = imageOf(item), want = upgradeOf(card)
+  const wants = want ? `. ${t(readOnly ? 'want.theirs' : 'want.mine', { what: want.info || want.id })}` : ''
   return (
-    <li className={`sleeve ${state}${real ? ' has-card' : ''}${fx}`}>
-      <Face still={readOnly && !real} onClick={() => onOpen(slot.id)} aria-label={readOnly && !real ? t('binder.state', { name, state: t(`state.${state}`) }) : t(real ? 'binder.see' : 'binder.open', { name, state: t(`state.${state}`) })} title={name}>
+    <li className={`sleeve ${state}${real ? ' has-card' : ''}${want ? ' upgrade' : ''}${fx}`}>
+      <Face still={readOnly && !real} onClick={() => onOpen(slot.id)} aria-label={t(readOnly && !real ? 'binder.state' : real ? 'binder.see' : 'binder.open', { name, state: t(`state.${state}`) }) + wants} title={name}>
         {real
           ? <img className="card-img" src={real} alt="" loading="lazy" decoding="async" crossOrigin="anonymous" />
           : <>
@@ -203,6 +204,7 @@ const Sleeve = memo(function Sleeve({ slot, card, item, onOpen, readOnly }) {
             {art && <img className="art" src={art} alt="" loading="lazy" decoding="async" />}
             <strong>{name}</strong>
           </>}
+        {want && <WantArt src={cardImage(want.image)} className="card-img" theirs={readOnly} />}
         {state !== 'falta' && <i className={`dot ${state}`} aria-hidden="true" />}
       </Face>
     </li>
