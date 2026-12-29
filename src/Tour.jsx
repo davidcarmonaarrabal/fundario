@@ -10,13 +10,16 @@ const STEPS = [
   ['welcome', '/', null],
   ['state', '/', '.pocket .state'],
   ['card', '/', '.pocket .face'],
+  ['own', '/', null],
+  ['want', '/', null],
   ['filters', '/', '.album .filters'],
   ['binder', '/carpeta', '.spread'],
   ['hunt', '/pendientes', '.hunt-list'],
   ['stats', '/estadisticas', '.progress .total'],
   ['forms', '/ajustes', '.settings .options'],
   ['excel', '/ajustes', '.settings .button:has(#excel)'],
-  ['friends', '/', '.me-link'],
+  ['profile', '/perfil', '.me-link'],
+  ['friends', '/perfil', null],
 ]
 // Un dibujo por paso; los trazos se dibujan solos al aparecer (pathLength iguala su duración).
 const ICONS = {
@@ -27,11 +30,18 @@ const ICONS = {
   stats: ['M5 20v-7', 'M12 20V9', 'M19 20V4'],
   forms: ['M4 7h10M18 7h2', 'M16 4.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z', 'M4 17h2M10 17h10', 'M8 14.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z'],
   excel: ['M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5', 'M12 15V4', 'M8 8l4-4 4 4'],
+  profile: ['M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 'M4.5 20.5c0-4 3.4-6 7.5-6s7.5 2 7.5 6'],
   friends: ['M9 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z', 'M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5', 'M16 5.5a3.3 3.3 0 0 1 0 6', 'M18 15c2 .7 3.5 2.3 3.5 5'],
 }
 const Icon = ({ paths }) => (
   <svg className="tour-icon" viewBox="0 0 24 24" aria-hidden="true">{paths.map((d, k) => <path key={d} d={d} pathLength="1" style={{ '--k': k }} />)}</svg>
 )
+// Lo que pasa dentro de la ficha y con los amigos no se puede señalar en un álbum vacío: se enseña con un dibujo animado.
+const SCENES = {
+  own: () => <><i className="mini" /><i className="mini chosen" /><i className="mini" /></>,
+  want: () => <><i className="mini wish" /><span className="tour-got">{t('want.got')}</span><i className="mini chosen" /></>,
+  friends: () => <><i className="tour-face">M</i><span className="tour-news"><b>@misty</b> {t('news.many', { n: 12 })}</span></>,
+}
 const GAP = 14, EDGE = 12, PAD = 6
 
 export default function Tour({ page, show, close }) {
@@ -39,6 +49,7 @@ export default function Tour({ page, show, close }) {
   const dialog = useRef(), hole = useRef(), tip = useRef(), title = useRef()
   const [key, path, target] = STEPS[n]
   const last = n === STEPS.length - 1
+  const Scene = SCENES[key]
   const move = useCallback((d) => setN((i) => Math.min(STEPS.length - 1, Math.max(0, i + d))), [])
 
   const at = useRef(null) // Dónde están ahora el foco y el mensaje: de ahí se deslizan al paso siguiente.
@@ -70,7 +81,7 @@ export default function Tour({ page, show, close }) {
         // En el centro si el mensaje cabe debajo; si no, arriba del todo para dejarle sitio.
         const top = middle >= h + PAD + GAP + EDGE ? middle : EDGE + PAD
         const max = document.documentElement.scrollHeight - vh
-        goal = key === 'friends' ? 0 : Math.round(Math.max(0, Math.min(max, scrollY + r.top - top)))
+        goal = key === 'profile' ? 0 : Math.round(Math.max(0, Math.min(max, scrollY + r.top - top)))
         until = time + 1200
         found = el
         scrollTo({ top: goal, behavior: calm ? 'instant' : 'smooth' })
@@ -119,6 +130,7 @@ export default function Tour({ page, show, close }) {
             {key === 'state' && <span className="tour-sleeve" aria-hidden="true" />}
             <h2 id="tour-title" ref={title} tabIndex={-1}>{t(`tour.${key}`)}</h2>
           </div>
+          {Scene && <div className={`tour-scene ${key}`} aria-hidden="true"><Scene /></div>}
           <p id="tour-text">{t(`tour.${key}.text`)}</p>
           {key === 'state' && <ul className="tour-states">{STATES.map((s, k) => <li key={s} className={s} style={{ '--k': k }}><b>{t(`state.${s}`)}</b> {t(`tour.is.${s}`)}</li>)}</ul>}
         </div>
