@@ -1,5 +1,5 @@
 import { memo, useCallback, useDeferredValue, useMemo, useState } from 'react'
-import { GENS, STATES, artOf, norm, pickItem, slotCard, slotState, tally, upgradeOf } from './model.js'
+import { GENS, STATES, artOf, norm, pickItem, slotCard, slotState, tally, wantOf } from './model.js'
 import { formName, nameOf, slotName, t } from './i18n.js'
 import { useSleeved } from './motion.js'
 import { cardImage } from './tcgdex.js'
@@ -106,7 +106,7 @@ export default function Album({ slots, cards, lang, onOpen, onCycle, onBulk }) {
             <h2>{label} <small>{list.length === 1 ? t('album.card') : t('album.cards', { n: list.length })}</small></h2>
             <ul className="pockets">
               {list.map((s) => {
-                const card = slotCard(s, cards), want = upgradeOf(card)
+                const card = slotCard(s, cards), want = wantOf(card)
                 return <Pocket key={s.id} slot={s} state={slotState(s, cards)} sub={subtitle(s, card, cards)} sleeve={isView('funda', s, cards)} img={artOf(pickItem(s, cards), card)} real={!!card?.tcg_image}
                   want={cardImage(want?.image)} wantInfo={want && (want.info || want.id)}
                   lang={lang} onOpen={picked ? toggle : onOpen} onCycle={onCycle} picking={!!picked} chosen={!!picked?.has(s.id)} />
@@ -161,7 +161,7 @@ export const WantArt = ({ src, className, theirs }) => (
 const Pocket = memo(function Pocket({ slot, state, sub, sleeve, img, real, want, wantInfo, onOpen, onCycle, picking, chosen }) {
   const name = slotName(slot), label = t(`state.${state}`), fx = useSleeved(state)
   return (
-    <li className={`pocket ${state}${fx}${want ? ' upgrade' : ''}${chosen ? ' chosen' : ''}`}>
+    <li className={`pocket ${state}${fx}${want ? ' wants' : ''}${chosen ? ' chosen' : ''}`}>
       <button className="face" onClick={() => onOpen(slot.id)} aria-label={picking ? t('album.pickOne', { name }) : t('album.open', { name }) + (want ? `. ${t('want.mine', { what: wantInfo })}` : '')} aria-pressed={picking ? chosen : undefined}>
         <span className="num">{String(slot.num).padStart(4, '0')}</span>
         {img && <img className={real ? 'art real' : 'art'} src={img} alt="" width="160" height="160" loading="lazy" decoding="async" crossOrigin={real ? 'anonymous' : undefined} />}

@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { BINDERS, GENS, binderPages, binderSize, imageOf, pickItem, stateOf, upgradeOf } from './model.js'
+import { BINDERS, GENS, binderPages, binderSize, imageOf, pickItem, stateOf, wantOf } from './model.js'
 import { cardImage } from './tcgdex.js'
 import { slotName, t } from './i18n.js'
 import { WantArt, matches } from './Album.jsx'
@@ -192,10 +192,10 @@ function Sheet({ n, slots, cards, onOpen, side, readOnly }) {
 const Sleeve = memo(function Sleeve({ slot, card, item, onOpen, readOnly }) {
   const state = stateOf(card), fx = useSleeved(state)
   if (!slot) return <li className="sleeve void" aria-hidden="true" />
-  const name = slotName(slot), real = cardImage(card?.tcg_image), art = imageOf(item), want = upgradeOf(card)
+  const name = slotName(slot), real = cardImage(card?.tcg_image), art = imageOf(item), want = wantOf(card)
   const wants = want ? `. ${t(readOnly ? 'want.theirs' : 'want.mine', { what: want.info || want.id })}` : ''
   return (
-    <li className={`sleeve ${state}${real ? ' has-card' : ''}${want ? ' upgrade' : ''}${fx}`}>
+    <li className={`sleeve ${state}${real ? ' has-card' : ''}${want ? ' wants' : ''}${fx}`}>
       <Face still={readOnly && !real} onClick={() => onOpen(slot.id)} aria-label={t(readOnly && !real ? 'binder.state' : real ? 'binder.see' : 'binder.open', { name, state: t(`state.${state}`) }) + wants} title={name}>
         {real
           ? <img className="card-img" src={real} alt="" loading="lazy" decoding="async" crossOrigin="anonymous" />

@@ -125,8 +125,6 @@ export function slotsFor(prefs) {
 const RANK = { falta: 0, mejorable: 1, definitiva: 2 }
 // La carta que se busca, si la casilla aún no tiene la definitiva.
 export const wantOf = (card) => (card?.want_id && !card.final ? { id: card.want_id, image: card.want_image, info: card.want_info } : null)
-// Tiene una mejorable y ya ha elegido la que la sustituirá: en el álbum y en la carpeta se alternan las dos.
-export const upgradeOf = (card) => (stateOf(card) === MEJORABLE ? wantOf(card) : null)
 const rank = (c) => RANK[stateOf(c)] + (wantOf(c) ? 0.5 : 0)
 // La carta de la casilla: la de mejor estado; a igualdad, la que tenga elegida una carta que se busca y, si no, la primera forma.
 export function pickItem(slot, cards) {
